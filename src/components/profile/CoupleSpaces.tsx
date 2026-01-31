@@ -135,9 +135,9 @@ export default function CoupleSpaces() {
                 </p>
                 <Button
                     onClick={() => window.location.href = '/onboarding/create-space'}
-                    className="w-full bg-gradient-to-r from-[#A89CFF] to-[#E8D4F8] hover:opacity-90 text-[#1E1B4B]"
+                    className="w-full bg-gradient-to-r color-white  from-[#A89CFF] to-[#E8D4F8] hover:opacity-90 text-[#1E1B4B]"
                 >
-                    Comenzar Creación
+                    <p className="text-white">Comenzar Creación</p>
                 </Button>
             </div>
 
@@ -206,14 +206,7 @@ export default function CoupleSpaces() {
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        {space.status === "active" && space.members.length === 2 && (
-                                            <a
-                                                href={`/espacio/${space.id}`}
-                                                className="px-4 py-2 bg-gradient-to-r from-[#FF4D6D] to-[#FF1744] text-white text-sm font-medium rounded-lg hover:opacity-90 transition-opacity"
-                                            >
-                                                Entrar
-                                            </a>
-                                        )}
+
                                         <Button
                                             onClick={() => handleLeaveSpace(space.id)}
                                             variant="ghost"

@@ -37,7 +37,7 @@ function AccederFormContent() {
     if (response.success) {
       // No mostrar toast, el estado isSubmitting ya muestra el loading
       // Redirigir directamente
-      window.location.href = '/perfil'
+      window.location.href = '/dashboard'
     } else {
       showToast('error', 'Error al acceder', response.error || response.message)
     }

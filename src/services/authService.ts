@@ -1,6 +1,14 @@
 import { supabase } from '../lib/supabase';
 import type { RegisterData, LoginData, AuthResponse, OAuthProvider, User } from '../models/types/user';
 
+export interface UserProfile {
+  id: string
+  username: string | null
+  display_name: string | null
+  avatar_url: string | null
+  updated_at: string | null
+}
+
 /**
  * Servicio de autenticación - Capa Model (MVC)
  * Maneja toda la lógica de autenticación con Supabase
@@ -312,7 +320,54 @@ export const authService = {
       }
     });
   },
+
+  /**
+   * Obtener perfil de la tabla profiles
+   */
+  async getProfile(): Promise<{ success: boolean; profile?: UserProfile; error?: string }> {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return { success: false, error: 'No autenticado' };
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, profile: data };
+    } catch (error) {
+      return { success: false, error: String(error) };
+    }
+  },
+
+  /**
+   * Actualizar perfil en la tabla profiles
+   */
+  async updateProfile(updates: Partial<UserProfile>): Promise<{ success: boolean; error?: string }> {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return { success: false, error: 'No autenticado' };
+
+      const { error } = await supabase
+        .from('profiles')
+        .update(updates)
+        .eq('id', user.id);
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: String(error) };
+    }
+  },
 };
 
 // Named exports para funciones específicas
-export const { updateUserProfile, getCurrentUser, logout } = authService;
+export const { updateUserProfile, getCurrentUser, logout, getProfile, updateProfile } = authService;

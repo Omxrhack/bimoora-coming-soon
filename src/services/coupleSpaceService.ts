@@ -7,6 +7,7 @@ export type CoupleSpace = {
     status: 'active' | 'paused' | 'closed'
     created_at: string
     updated_at: string
+    relationship_started_on?: string
 }
 
 export type CoupleMember = {
@@ -15,6 +16,11 @@ export type CoupleMember = {
     role: 'owner' | 'member'
     joined_at: string
     left_at: string | null
+    profile?: {
+        username: string | null
+        display_name: string | null
+        avatar_url: string | null
+    }
 }
 
 export type CoupleSpaceWithMembers = CoupleSpace & {
@@ -25,15 +31,24 @@ export type CoupleSpaceWithMembers = CoupleSpace & {
     }
 }
 
+// Simple in-memory cache
+let spacesCache: { data: CoupleSpaceWithMembers[], timestamp: number } | null = null;
+const CACHE_DURATION = 60000; // 1 minute
+
 /**
  * Obtiene los espacios de pareja del usuario actual
  */
-export async function getUserCoupleSpaces(): Promise<{
+export async function getUserCoupleSpaces(forceRefresh = false): Promise<{
     success: boolean
     spaces?: CoupleSpaceWithMembers[]
     error?: string
 }> {
     try {
+        // Check cache
+        if (!forceRefresh && spacesCache && (Date.now() - spacesCache.timestamp < CACHE_DURATION)) {
+            return { success: true, spaces: spacesCache.data };
+        }
+
         const { data: { user } } = await supabase.auth.getUser()
 
         if (!user) {
@@ -59,6 +74,7 @@ export async function getUserCoupleSpaces(): Promise<{
                 role: m.role,
                 joined_at: new Date().toISOString(), // RPC doesn't return this yet, but it's optional for display
                 profile: {
+                    username: m.username,
                     display_name: m.display_name,
                     avatar_url: m.avatar_url
                 }
@@ -68,7 +84,7 @@ export async function getUserCoupleSpaces(): Promise<{
             const partnerMember = members.find((m: any) => m.user_id !== user.id);
             const partner = partnerMember ? {
                 id: partnerMember.user_id,
-                username: partnerMember.profile?.display_name // Using display_name as username fallback
+                username: partnerMember.profile?.username || partnerMember.profile?.display_name
             } : undefined;
 
             return {
@@ -78,10 +94,14 @@ export async function getUserCoupleSpaces(): Promise<{
                 status: s.status,
                 created_at: s.created_at,
                 updated_at: s.updated_at,
+                relationship_started_on: s.relationship_started_on, // Attempt to get from RPC if available
                 members: members,
                 partner: partner
             };
         });
+
+        // Update Cache
+        spacesCache = { data: mappedSpaces, timestamp: Date.now() };
 
         return { success: true, spaces: mappedSpaces }
 
@@ -94,7 +114,7 @@ export async function getUserCoupleSpaces(): Promise<{
 /**
  * Crea un nuevo espacio de pareja
  */
-export async function createCoupleSpace(title: string): Promise<{
+export async function createCoupleSpace(title: string, relationshipStartedOn?: string): Promise<{
     success: boolean
     space?: CoupleSpace
     inviteToken?: string
@@ -122,9 +142,11 @@ export async function createCoupleSpace(title: string): Promise<{
         }
 
         // Usar la función RPC que tiene SECURITY DEFINER para bypass RLS
+        // Enviamos p_relationship_started_on explícitamente para resolver ambigüedad de sobrecarga (PGRST203)
         const { data: result, error: rpcError } = await supabase
             .rpc('create_couple_space', {
-                p_title: trimmedTitle
+                p_title: trimmedTitle,
+                p_relationship_started_on: relationshipStartedOn || null
             })
 
         console.log("[createCoupleSpace] RPC Result:", result)
@@ -141,7 +163,7 @@ export async function createCoupleSpace(title: string): Promise<{
                 return { success: false, error: rpcError.message }
             }
 
-            return { success: false, error: 'No se pudo crear el espacio: ' + rpcError.message }
+            return { success: false, error: 'Error del servidor: ' + rpcError.message }
         }
 
         if (!result) {
@@ -152,9 +174,9 @@ export async function createCoupleSpace(title: string): Promise<{
         let inviteToken = '';
         let spaceData: any = null;
 
-        // Verificar el tipo de respuesta
+        // Verificar el tipo de respuesta (string UUID o objeto)
         if (typeof result === 'string') {
-            // El RPC devolvió solo el ID
+            // El RPC devolvió solo el ID (lo que esperamos con la nueva función SQL)
             spaceId = result;
 
             // Usar RPC para obtener detalles y evitar problemas de RLS (stack depth limit)
@@ -175,7 +197,7 @@ export async function createCoupleSpace(title: string): Promise<{
                 return { success: false, error: 'No se pudieron recuperar los detalles del espacio' }
             }
 
-            // Si por alguna razón no hay token, o el token parece ser un UUID (lo que sería incorrecto), crear uno nuevo
+            // Si no hay token de invitación, lo creamos
             const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(inviteToken || '');
 
             if (!inviteToken || isUUID) {
@@ -197,7 +219,7 @@ export async function createCoupleSpace(title: string): Promise<{
             }
 
         } else if (typeof result === 'object') {
-            // El RPC devolvió un objeto completo (como esperábamos originalmente)
+            // Soporte legacy o si el RPC devuelve objeto completo
             spaceId = result.space_id;
             inviteToken = result.invite_token;
             spaceData = {
@@ -217,7 +239,8 @@ export async function createCoupleSpace(title: string): Promise<{
             title: spaceData.title,
             status: spaceData.status,
             created_at: spaceData.created_at,
-            updated_at: spaceData.updated_at
+            updated_at: spaceData.updated_at,
+            relationship_started_on: spaceData.relationship_started_on
         }
 
         return {
@@ -246,6 +269,8 @@ export async function joinCoupleSpace(inviteToken: string): Promise<{
             return { success: false, error: 'No autenticado' }
         }
 
+        console.log("[joinCoupleSpace] Attempting to accept invitation:", inviteToken)
+
         // Usar la función de la BD para aceptar la invitación
         const { data: coupleId, error: acceptError } = await supabase
             .rpc('accept_invitation', {
@@ -272,6 +297,12 @@ export async function joinCoupleSpace(inviteToken: string): Promise<{
             return { success: false, error: acceptError.message }
         }
 
+        console.log("[joinCoupleSpace] Invitation accepted! Couple ID:", coupleId)
+
+        if (!coupleId) {
+            return { success: false, error: "La invitación fue aceptada pero no se recibió el ID del espacio." }
+        }
+
         // Obtener el espacio usando RPC seguro para evitar RLS stack depth error
         const { data: detailsResult, error: detailsError } = await supabase
             .rpc('get_couple_space_details', {
@@ -288,7 +319,13 @@ export async function joinCoupleSpace(inviteToken: string): Promise<{
                 .single()
 
             if (spaceError) {
-                return { success: false, error: spaceError.message }
+                console.error('[CoupleSpace] Fallback fetch failed:', spaceError)
+                // Even if fetching details fails, the join was successful.
+                // We return success with just the ID if possible or a minimal object.
+                return {
+                    success: true,
+                    space: { id: coupleId } as CoupleSpace // Minimal object to allow success step
+                }
             }
             return { success: true, space }
         }
