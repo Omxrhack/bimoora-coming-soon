@@ -1,6 +1,6 @@
 ---
 import "../styles/global.css";
-import { ViewTransitions } from "astro:transitions";
+import { ClientRouter } from "astro:transitions";
 
 // Components
 import Navbar from "../components/landing/Navbar";
@@ -150,7 +150,7 @@ const structuredData = {
 			type="application/ld+json"
 			set:html={JSON.stringify(structuredData)}
 		/>
-		<ViewTransitions />
+		<ClientRouter />
 	</head>
 	<body class="transition-colors duration-300">
 		<!-- Navbar -->
