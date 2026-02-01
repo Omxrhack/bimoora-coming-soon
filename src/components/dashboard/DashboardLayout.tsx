@@ -152,13 +152,12 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                     {/* Navigation */}
                     <nav className="flex-1 space-y-3">
                         {menuItems.map((item) => {
-                            const isComingSoon = ["memories", "calendar", "settings"].includes(item.id)
+                            const isComingSoon = ["memories", "calendar"].includes(item.id)
                             const isActive = activeItem === item.id
 
                             const comingSoonHref: Record<string, string> = {
                                 memories: "/espacio/recuerdos",
                                 calendar: "/espacio/calendario",
-                                settings: "/espacio/ajustes",
                             }
 
                             return (
