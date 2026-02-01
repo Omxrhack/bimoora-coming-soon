@@ -51,15 +51,9 @@ export default function Navbar() {
             className="flex items-center gap-3 group"
           >
             <div className="relative w-8 h-8 flex items-center justify-center">
-              <div className="absolute inset-0 bg-[#A89CFF] blur-lg opacity-20 group-hover:opacity-40 transition-opacity rounded-full"></div>
-
-              {/* Replace emoji with actual logo img if available in context, keeping generic for now or assuming context handles it. 
-                  Actually, looking at previous file, it didn't have the img imported here, but the dashboard did. 
-                  I'll stick to text styling to be safe or just use the text as requested. 
-                  Wait, previous file had: <span className="bg-gradient-to-r...">Bimoora</span>
-              */}
+              
             </div>
-            <span className="font-serif font-bold text-2xl text-[#1E1B4B] tracking-tight">
+            <span className="font-bold text-2xl text-[#1E1B4B] tracking-tight">
               Bimoora
             </span>
           </a>

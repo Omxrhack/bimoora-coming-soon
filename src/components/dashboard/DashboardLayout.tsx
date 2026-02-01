@@ -43,6 +43,10 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                         name: user.user_metadata?.first_name || user.email?.split('@')[0]
                     })
 
+                    // Check if there's an inviteCode in URL
+                    const params = new URLSearchParams(window.location.search)
+                    const inviteCode = params.get('inviteCode')
+
                     // Get couple space data for partner info
                     const { success, spaces } = await getUserCoupleSpaces()
 
@@ -50,6 +54,13 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                     if (success) {
                         const hasSpaces = spaces && spaces.length > 0
                         const hasSkipped = typeof window !== 'undefined' && localStorage.getItem('bimoora_skip_onboarding') === 'true'
+
+                        // If user has inviteCode, redirect to onboarding to join the space
+                        if (inviteCode) {
+                            console.log('[Dashboard] Redirecting to onboarding with inviteCode:', inviteCode)
+                            window.location.href = `/onboarding/create-space?inviteCode=${encodeURIComponent(inviteCode)}`
+                            return
+                        }
 
                         if (!hasSpaces && !hasSkipped) {
                             // User has no spaces and hasn't skipped intro -> Redirect to onboarding
@@ -100,11 +111,7 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                     <div className="absolute inset-0 rounded-full border-4 border-[#E8D4F8] opacity-30"></div>
                     <div className="absolute inset-0 rounded-full border-4 border-t-[#A89CFF] animate-spin"></div>
                     <div className="absolute inset-0 flex items-center justify-center">
-                        <img
-                            src={bimooraLogo.src}
-                            alt="Bimoora"
-                            className="w-10 h-10 object-contain animate-pulse"
-                        />
+                        
                     </div>
                 </div>
                 <h2 className="text-[#1E1B4B] font-serif text-xl font-medium animate-pulse">Cargando tu espacio...</h2>
@@ -135,13 +142,9 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                     <div className="flex items-center gap-4 mb-12 pl-2">
                         <div className="relative group">
                             <div className="absolute inset-0 bg-[#A89CFF] blur-md opacity-20 group-hover:opacity-40 transition-opacity"></div>
-                            <img
-                                src={bimooraLogo.src}
-                                alt="Bimoora Logo"
-                                className="w-10 h-10 object-contain relative"
-                            />
+                            
                         </div>
-                        <span className="text-2xl font-serif font-bold text-[#1E1B4B] tracking-tight">
+                        <span className="text-2xl font-bold text-[#1E1B4B] tracking-tight">
                             Bimoora
                         </span>
                     </div>
@@ -149,19 +152,19 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                     {/* Navigation */}
                     <nav className="flex-1 space-y-3">
                         {menuItems.map((item) => {
-                            const isComingSoon = ["memories", "calendar"].includes(item.id)
+                            const isComingSoon = ["memories", "calendar", "settings"].includes(item.id)
                             const isActive = activeItem === item.id
+
+                            const comingSoonHref: Record<string, string> = {
+                                memories: "/espacio/recuerdos",
+                                calendar: "/espacio/calendario",
+                                settings: "/espacio/ajustes",
+                            }
 
                             return (
                                 <a
                                     key={item.id}
-                                    href={isComingSoon ? "#" : item.href}
-                                    onClick={(e) => {
-                                        if (isComingSoon) {
-                                            e.preventDefault()
-                                            // showToast('info', 'Próximamente', 'Esta funcionalidad estará disponible muy pronto.')
-                                        }
-                                    }}
+                                    href={isComingSoon ? comingSoonHref[item.id] : item.href}
                                     className={`
                                     flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 group relative overflow-hidden
                                     ${isActive

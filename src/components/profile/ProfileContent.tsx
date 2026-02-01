@@ -19,6 +19,7 @@ function ProfileContentInner({ isEmbedded = false }: ProfileContentProps) {
   const [username, setUsername] = useState<string | null>(null)
   const [editedName, setEditedName] = useState('')
   const [isSavingName, setIsSavingName] = useState(false)
+  const [isProfileLoaded, setIsProfileLoaded] = useState(false)
 
   // Redirigir si no hay usuario autenticado (only if not embedded, or keep safe)
   useEffect(() => {
@@ -39,6 +40,8 @@ function ProfileContentInner({ isEmbedded = false }: ProfileContentProps) {
           }
         } catch (error) {
           console.error("Error fetching profile:", error)
+        } finally {
+          setIsProfileLoaded(true)
         }
       }
     }
@@ -105,12 +108,15 @@ function ProfileContentInner({ isEmbedded = false }: ProfileContentProps) {
     }
   }
 
-  // Mostrar loading mientras se verifica la autenticación
-  if (isLoading) {
+  // Mostrar loading mientras se verifica la autenticación o carga el perfil
+  if (isLoading || !isProfileLoaded) {
     if (isEmbedded) {
       return (
-        <div className="flex justify-center p-12">
-          <div className="w-8 h-8 rounded-full border-2 border-[#A89CFF] border-t-transparent animate-spin" />
+        <div className="flex justify-center items-center min-h-[400px]">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 rounded-full border-3 border-[#A89CFF] border-t-transparent animate-spin" />
+            <p className="text-[#6B7280] text-sm">Cargando perfil...</p>
+          </div>
         </div>
       )
     }
@@ -118,7 +124,7 @@ function ProfileContentInner({ isEmbedded = false }: ProfileContentProps) {
       <div className="min-h-screen flex items-center justify-center bg-[#FDFBFF]">
         <div className="flex flex-col items-center gap-4">
           <div className="w-12 h-12 border-4 border-[#A89CFF] border-t-transparent rounded-full animate-spin" />
-          <p className="text-[#6B7280]">Cargando...</p>
+          <p className="text-[#6B7280]">Cargando perfil...</p>
         </div>
       </div>
     )
@@ -199,32 +205,32 @@ function ProfileContentInner({ isEmbedded = false }: ProfileContentProps) {
           {/* Profile Card */}
           <div className="bg-white rounded-3xl shadow-xl shadow-[#A89CFF]/10 border border-[#E8D4F8]/30 overflow-hidden transition-colors duration-300">
             {/* Header Banner */}
-            <div className="h-32 bg-gradient-to-r from-[#A89CFF] via-[#E8D4F8] to-[#FFC8DD] relative">
+            <div className="h-24 sm:h-32 bg-gradient-to-r from-[#A89CFF] via-[#E8D4F8] to-[#FFC8DD] relative">
               <div className="absolute inset-0 bg-white/10 backdrop-blur-sm" />
               {/* Decorative hearts */}
-              <Heart className="absolute top-4 right-4 w-6 h-6 text-white/40" />
-              <Heart className="absolute bottom-4 left-8 w-4 h-4 text-white/30" />
+              <Heart className="absolute top-4 right-4 w-5 h-5 sm:w-6 sm:h-6 text-white/40" />
+              <Heart className="absolute bottom-4 left-6 sm:left-8 w-3 h-3 sm:w-4 sm:h-4 text-white/30" />
             </div>
 
             {/* Avatar */}
-            <div className="relative px-8">
-              <div className="absolute -top-12 left-8">
-                <div className="w-24 h-24 rounded-full bg-gradient-to-br from-[#A89CFF] to-[#E8D4F8] p-1 shadow-lg">
+            <div className="relative px-4 sm:px-8">
+              <div className="absolute -top-10 sm:-top-12 left-4 sm:left-8">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-[#A89CFF] to-[#E8D4F8] p-1 shadow-lg">
                   <div className="w-full h-full rounded-full bg-white flex items-center justify-center transition-colors">
-                    <User className="w-10 h-10 text-[#A89CFF]" />
+                    <User className="w-8 h-8 sm:w-10 sm:h-10 text-[#A89CFF]" />
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Profile Info */}
-            <div className="pt-16 pb-8 px-8">
+            <div className="pt-12 sm:pt-16 pb-6 sm:pb-8 px-4 sm:px-8">
               {/* Name and Edit */}
-              <div className="mb-6">
+              <div className="mb-5 sm:mb-6">
                 {!isEditingName ? (
-                  <div className="flex items-start justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                     <div>
-                      <h1 className="text-2xl font-bold text-[#1E1B4B] mb-1 transition-colors">
+                      <h1 className="text-xl sm:text-2xl font-bold text-[#1E1B4B] mb-1 transition-colors">
                         {username || user.full_name || 'Usuario de Bimoora'}
                       </h1>
                       <p className="text-[#6B7280] text-sm transition-colors">
@@ -235,7 +241,7 @@ function ProfileContentInner({ isEmbedded = false }: ProfileContentProps) {
                       variant="outline"
                       size="sm"
                       onClick={handleEditName}
-                      className="border-[#E8D4F8] text-[#A89CFF] hover:bg-[#E8D4F8]/20"
+                      className="w-fit border-[#E8D4F8] text-[#A89CFF] hover:bg-[#E8D4F8]/20"
                     >
                       <Edit2 className="w-4 h-4 mr-2" />
                       Editar
@@ -278,40 +284,40 @@ function ProfileContentInner({ isEmbedded = false }: ProfileContentProps) {
               </div>
 
               {/* Info Cards */}
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 {/* Email */}
-                <div className="flex items-center gap-4 p-4 bg-[#FDFBFF] rounded-2xl border border-[#E8D4F8]/30 transition-colors">
-                  <div className="w-10 h-10 rounded-xl bg-[#A89CFF]/10 flex items-center justify-center">
-                    <Mail className="w-5 h-5 text-[#A89CFF]" />
+                <div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-[#FDFBFF] rounded-2xl border border-[#E8D4F8]/30 transition-colors">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#A89CFF]/10 flex items-center justify-center flex-shrink-0">
+                    <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-[#A89CFF]" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs text-[#6B7280] mb-0.5">Correo electrónico</p>
-                    <p className="text-[#1E1B4B] font-medium break-all">{user.email}</p>
+                    <p className="text-[#1E1B4B] font-medium text-sm sm:text-base break-all">{user.email}</p>
                   </div>
                 </div>
 
                 {/* Member since */}
-                <div className="flex items-center gap-4 p-4 bg-[#FDFBFF] rounded-2xl border border-[#E8D4F8]/30 transition-colors">
-                  <div className="w-10 h-10 rounded-xl bg-[#FFC8DD]/20 flex items-center justify-center">
-                    <Calendar className="w-5 h-5 text-[#FF8FAB]" />
+                <div className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-[#FDFBFF] rounded-2xl border border-[#E8D4F8]/30 transition-colors">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#FFC8DD]/20 flex items-center justify-center flex-shrink-0">
+                    <Calendar className="w-4 h-4 sm:w-5 sm:h-5 text-[#FF8FAB]" />
                   </div>
                   <div>
                     <p className="text-xs text-[#6B7280] mb-0.5">Miembro desde</p>
-                    <p className="text-[#1E1B4B] font-medium">{formatDate(user.created_at)}</p>
+                    <p className="text-[#1E1B4B] font-medium text-sm sm:text-base">{formatDate(user.created_at)}</p>
                   </div>
                 </div>
               </div>
 
               {/* Divider */}
-              <div className="my-8 border-t border-[#E8D4F8]/30" />
+              <div className="my-6 sm:my-8 border-t border-[#E8D4F8]/30" />
 
               {/* Actions */}
-              <div className="space-y-3">
+              <div className="space-y-2 sm:space-y-3">
                 <Button
                   variant="outline"
-                  className="w-full justify-start border-[#E8D4F8] text-[#6B7280] hover:bg-[#E8D4F8]/20 hover:text-[#1E1B4B]"
+                  className="w-full justify-start border-[#E8D4F8] text-[#6B7280] hover:bg-[#E8D4F8]/20 hover:text-[#1E1B4B] text-sm sm:text-base py-2.5 sm:py-3"
                 >
-                  <Settings className="w-5 h-5 mr-3" />
+                  <Settings className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3" />
                   Configuración de la cuenta
                 </Button>
 
@@ -319,9 +325,9 @@ function ProfileContentInner({ isEmbedded = false }: ProfileContentProps) {
                   variant="outline"
                   onClick={handleLogout}
                   disabled={isLoggingOut}
-                  className="w-full justify-start border-red-200 text-red-500 hover:bg-red-50 hover:text-red-600 hover:border-red-300"
+                  className="w-full justify-start border-red-200 text-red-500 hover:bg-red-50 hover:text-red-600 hover:border-red-300 text-sm sm:text-base py-2.5 sm:py-3"
                 >
-                  <LogOut className="w-5 h-5 mr-3" />
+                  <LogOut className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3" />
                   {isLoggingOut ? 'Cerrando sesión...' : 'Cerrar sesión'}
                 </Button>
               </div>

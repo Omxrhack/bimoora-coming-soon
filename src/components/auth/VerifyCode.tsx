@@ -34,6 +34,7 @@ export default function VerifyCode({
   const [email, setEmail] = useState(emailProp || '');
   const [otpType, setOtpType] = useState<'signup' | 'magiclink' | 'recovery' | 'email'>('email');
   const [code, setCode] = useState(['', '', '', '', '', '']);
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
 
   // Estados de loading
   const [isVerifying, setIsVerifying] = useState(false);
@@ -86,6 +87,13 @@ export default function VerifyCode({
           setEmail(decodedEmail);
           console.log('[VerifyCode] Email from URL:', decodedEmail);
         }
+      }
+
+      // Leer inviteCode de URL si existe
+      const urlInviteCode = params.get('inviteCode');
+      if (urlInviteCode) {
+        setInviteCode(urlInviteCode);
+        console.log('[VerifyCode] Invite code from URL:', urlInviteCode);
       }
 
       // Tipo de OTP: SIEMPRE es email para este flujo
@@ -238,10 +246,26 @@ export default function VerifyCode({
       setSuccess('¡Verificado! Redirigiendo...');
       // No liberamos isVerifyingRef para evitar doble submit durante redirect
       setTimeout(() => {
-        window.location.href = redirectTo;
+        // Primero verificar si hay returnTo guardado en sessionStorage
+        const savedReturnTo = sessionStorage.getItem('auth_returnTo');
+        if (savedReturnTo) {
+          sessionStorage.removeItem('auth_returnTo');
+          console.log('[VerifyCode] Redirecting to saved returnTo:', savedReturnTo);
+          window.location.href = savedReturnTo;
+          return;
+        }
+        
+        // Si hay inviteCode, añadirlo a la URL de redirección
+        let finalRedirect = redirectTo;
+        if (inviteCode) {
+          const separator = redirectTo.includes('?') ? '&' : '?';
+          finalRedirect = `${redirectTo}${separator}inviteCode=${encodeURIComponent(inviteCode)}`;
+          console.log('[VerifyCode] Redirecting with inviteCode:', finalRedirect);
+        }
+        window.location.href = finalRedirect;
       }, 1000);
     }
-  }, [code, email, otpType, isVerifying, redirectTo]);
+  }, [code, email, otpType, isVerifying, redirectTo, inviteCode]);
 
   // ========================================================================
   // REENVIAR CÓDIGO

@@ -50,6 +50,14 @@ function SpaceContentInner() {
     }
 
     const handleTabChange = (tab: string) => {
+        if (tab === "memories") {
+            window.location.href = "/espacio/recuerdos"
+            return
+        }
+        if (tab === "calendar") {
+            window.location.href = "/espacio/calendario"
+            return
+        }
         setActiveTab(tab)
         if (tab === "add") {
             showToast("info", "Próximamente", "Función de agregar contenido")
@@ -79,7 +87,7 @@ function SpaceContentInner() {
                 {activeTab === "memories" && (
                     <div className="space-y-6 animate-fade-in-up">
                         {/* 1. Main Stats Card */}
-                        <FlameCounter startDate={spaceData?.startDate || new Date().toISOString()} />
+                        <FlameCounter />
 
                         {/* 2. Masonry Grid Placeholder */}
                         <div className="grid grid-cols-2 gap-4">
