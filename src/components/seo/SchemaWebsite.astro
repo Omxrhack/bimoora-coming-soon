@@ -1,0 +1,25 @@
+---
+/**
+ * Schema WebSite con SearchAction
+ * Mejora la visibilidad en Google con sitelinks search box
+ */
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Bimoora",
+  "alternateName": "Bimoora - App para Parejas",
+  "url": "https://www.bimoora.com",
+  "description": "Donde el amor deja memoria. App para parejas con notas, recuerdos y diario inteligente.",
+  "inLanguage": "es-MX",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Bimoora",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://www.bimoora.com/bimooralogo-sinfondo.png"
+    }
+  }
+};
+---
+
+<script type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />

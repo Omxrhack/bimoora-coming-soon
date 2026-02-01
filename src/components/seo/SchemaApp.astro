@@ -1,0 +1,60 @@
+---
+/**
+ * Schema SoftwareApplication - Para la app
+ * Incluir en páginas que hablan de la aplicación
+ */
+interface Props {
+  ratingValue?: string;
+  ratingCount?: string;
+  price?: string;
+  priceCurrency?: string;
+}
+
+const { 
+  ratingValue = "4.9",
+  ratingCount = "10000",
+  price = "0",
+  priceCurrency = "MXN"
+} = Astro.props;
+
+const appSchema = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Bimoora - Donde el amor deja memoria",
+  "alternateName": "Bimoora App para Parejas",
+  "operatingSystem": ["iOS", "Android"],
+  "applicationCategory": "LifestyleApplication",
+  "applicationSubCategory": "Relationships",
+  "description": "Un espacio privado para dos: notas de amor, recuerdos compartidos y un diario inteligente que cuida tu conexión cada día. La app para parejas #1 en México.",
+  "offers": {
+    "@type": "Offer",
+    "price": price,
+    "priceCurrency": priceCurrency,
+    "description": "Descarga gratuita con funciones premium opcionales"
+  },
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": ratingValue,
+    "ratingCount": ratingCount,
+    "bestRating": "5",
+    "worstRating": "1"
+  },
+  "author": {
+    "@type": "Organization",
+    "name": "Bimoora",
+    "url": "https://www.bimoora.com"
+  },
+  "inLanguage": ["es", "en"],
+  "screenshot": "https://www.bimoora.com/bimooralogo-sinfondo.png",
+  "featureList": [
+    "Notas de amor privadas",
+    "Diario de pareja inteligente",
+    "Calendario compartido",
+    "Recuerdos y momentos especiales",
+    "Chat privado encriptado",
+    "Espacio personal"
+  ]
+};
+---
+
+<script type="application/ld+json" set:html={JSON.stringify(appSchema)} />

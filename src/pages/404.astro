@@ -3,7 +3,11 @@ import Layout from "../layouts/Layout.astro";
 import { Heart, Home, ArrowLeft } from "lucide-react";
 ---
 
-<Layout title="Página no encontrada - Bimoora">
+<Layout 
+    title="Página no encontrada - Bimoora"
+    description="La página que buscas no existe. Vuelve al inicio para descubrir Bimoora, la app para parejas donde el amor deja memoria."
+    noindex={true}
+>
     <div class="min-h-screen flex relative overflow-hidden">
         <!-- Background gradient orbs -->
         <div

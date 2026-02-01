@@ -1,0 +1,81 @@
+---
+/**
+ * Componente SEO reutilizable para meta tags
+ * Usar en cualquier página para optimización SEO
+ */
+interface Props {
+  title: string;
+  description: string;
+  keywords?: string;
+  image?: string;
+  url?: string;
+  type?: 'website' | 'article';
+  noindex?: boolean;
+  publishedTime?: string;
+  modifiedTime?: string;
+}
+
+const {
+  title,
+  description,
+  keywords = 'app para parejas, diario de pareja, notas de amor, recuerdos de pareja, app de relación, Bimoora',
+  image = '/bimooralogo-sinfondo.png',
+  url = Astro.url.href,
+  type = 'website',
+  noindex = false,
+  publishedTime,
+  modifiedTime
+} = Astro.props;
+
+const siteName = 'Bimoora';
+const siteUrl = 'https://www.bimoora.com';
+const fullTitle = title.includes('Bimoora') ? title : `${title} | ${siteName}`;
+const canonicalURL = url.startsWith('http') ? url : `${siteUrl}${url}`;
+const imageURL = image.startsWith('http') ? image : `${siteUrl}${image}`;
+---
+
+<!-- Primary Meta Tags -->
+<title>{fullTitle}</title>
+<meta name="title" content={fullTitle} />
+<meta name="description" content={description} />
+<meta name="keywords" content={keywords} />
+<meta name="author" content="Bimoora" />
+<meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'} />
+<meta name="language" content="Spanish" />
+<meta name="revisit-after" content="7 days" />
+<link rel="canonical" href={canonicalURL} />
+
+<!-- Open Graph / Facebook -->
+<meta property="og:type" content={type} />
+<meta property="og:url" content={canonicalURL} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={imageURL} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={`${siteName} - ${title}`} />
+<meta property="og:site_name" content={siteName} />
+<meta property="og:locale" content="es_MX" />
+
+{type === 'article' && publishedTime && (
+  <meta property="article:published_time" content={publishedTime} />
+)}
+{type === 'article' && modifiedTime && (
+  <meta property="article:modified_time" content={modifiedTime} />
+)}
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:url" content={canonicalURL} />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageURL} />
+<meta name="twitter:image:alt" content={`${siteName} - ${title}`} />
+
+<!-- Idioma alternativo -->
+<link rel="alternate" hreflang="es-MX" href={canonicalURL} />
+<link rel="alternate" hreflang="es" href={canonicalURL} />
+<link rel="alternate" hreflang="x-default" href={canonicalURL} />
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="/manifest.json" />

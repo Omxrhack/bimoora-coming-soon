@@ -1,28 +1,69 @@
 ---
 import "../styles/global.css";
 import { ClientRouter } from "astro:transitions";
+import SEO from "../components/seo/SEO.astro";
+import SchemaOrganization from "../components/seo/SchemaOrganization.astro";
+import SchemaWebsite from "../components/seo/SchemaWebsite.astro";
+import { siteConfig } from "../config/seo";
 
 interface Props {
   title: string;
+  description?: string;
+  keywords?: string;
+  image?: string;
+  noindex?: boolean;
+  includeSchemas?: boolean;
 }
 
-const { title } = Astro.props;
+const { 
+  title, 
+  description = siteConfig.description,
+  keywords,
+  image,
+  noindex = false,
+  includeSchemas = true
+} = Astro.props;
 ---
 
-<html lang="es">
+<html lang="es-MX">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="generator" content={Astro.generator} />
-    <meta name="theme-color" content="#A89CFF" />
-    <title>{title}</title>
+    <meta name="theme-color" content={siteConfig.themeColor} />
+    
+    <!-- SEO Component -->
+    <SEO 
+      title={title}
+      description={description}
+      keywords={keywords}
+      image={image}
+      noindex={noindex}
+    />
+    
+    <!-- Schemas -->
+    {includeSchemas && (
+      <>
+        <SchemaOrganization />
+        <SchemaWebsite />
+      </>
+    )}
+    
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="icon" type="image/svg+xml" href="/bimooralogo-sinfondo.png" />
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="/bimooralogo-sinfondo.png" />
+    <link rel="apple-touch-icon" href="/bimooralogo-sinfondo.png" />
+    
+    <!-- DNS Prefetch -->
+    <link rel="dns-prefetch" href="https://vnkmbuqpczjmklkgwrgv.supabase.co" />
+    
     <ClientRouter />
   </head>
   <body

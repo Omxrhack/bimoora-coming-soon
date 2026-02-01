@@ -1,0 +1,43 @@
+---
+/**
+ * Schema Organization - Información de la empresa/organización
+ * Incluir en el layout principal o páginas principales
+ */
+interface Props {
+  includeContactPoint?: boolean;
+}
+
+const { includeContactPoint = true } = Astro.props;
+
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "Bimoora",
+  "alternateName": "Bimoora App",
+  "url": "https://www.bimoora.com",
+  "logo": "https://www.bimoora.com/bimooralogo-sinfondo.png",
+  "description": "App para parejas que fortalece relaciones a través de notas de amor, recuerdos compartidos y un diario inteligente.",
+  "foundingDate": "2024",
+  "slogan": "Donde el amor deja memoria",
+  "address": {
+    "@type": "PostalAddress",
+    "addressCountry": "MX"
+  },
+  ...(includeContactPoint && {
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "customer service",
+      "email": "soporte@bimoora.com",
+      "availableLanguage": ["Spanish", "English"]
+    }
+  }),
+  "sameAs": [
+    "https://www.facebook.com/bimoora",
+    "https://www.instagram.com/bimoora",
+    "https://twitter.com/bimoora",
+    "https://www.tiktok.com/@bimoora"
+  ]
+};
+---
+
+<script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
