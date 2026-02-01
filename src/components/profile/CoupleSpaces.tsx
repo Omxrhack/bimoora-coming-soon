@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Heart, Plus, Copy, Check, Users, UserPlus, LogOut as LeaveIcon } from "lucide-react"
+import { Heart, Plus, Copy, Check, Users, UserPlus, LogOut as LeaveIcon, Power, PlayCircle } from "lucide-react"
 import { useToast } from "@/components/ui/CustomToast"
 import type { CoupleSpaceWithMembers } from "@/services/coupleSpaceService"
 
@@ -14,16 +14,28 @@ export default function CoupleSpaces() {
     const [isJoining, setIsJoining] = useState(false)
     const [joinCode, setJoinCode] = useState("")
     const [copiedCode, setCopiedCode] = useState<string | null>(null)
+    const [deactivatingSpaceId, setDeactivatingSpaceId] = useState<string | null>(null)
+    const [reactivatingSpaceId, setReactivatingSpaceId] = useState<string | null>(null)
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null)
 
     useEffect(() => {
         loadSpaces()
+        getCurrentUser()
     }, [])
+
+    const getCurrentUser = async () => {
+        const { supabase } = await import("@/lib/supabase")
+        const { data: { user } } = await supabase.auth.getUser()
+        if (user) {
+            setCurrentUserId(user.id)
+        }
+    }
 
     const loadSpaces = async () => {
         setIsLoading(true)
         try {
             const { getUserCoupleSpaces } = await import("@/services/coupleSpaceService")
-            const response = await getUserCoupleSpaces()
+            const response = await getUserCoupleSpaces(true) // Force refresh
 
             if (response.success && response.spaces) {
                 setSpaces(response.spaces)
@@ -101,6 +113,85 @@ export default function CoupleSpaces() {
         } catch (error) {
             showToast("error", "Error", "Ocurrió un error inesperado")
         }
+    }
+
+    const handleDeactivateSpace = async (space: CoupleSpaceWithMembers) => {
+        if (!confirm("⚠️ ¿Estás seguro de que quieres desactivar este espacio?\n\nSe enviará una notificación por correo a tu pareja avisándole de esta acción.")) {
+            return
+        }
+
+        setDeactivatingSpaceId(space.id)
+
+        try {
+            const { deactivateCoupleSpace } = await import("@/services/coupleSpaceService")
+            const { getProfile } = await import("@/services/authService")
+            
+            // Obtener nombre del usuario actual
+            const profileResult = await getProfile()
+            const currentUserName = profileResult.profile?.username || profileResult.profile?.display_name || "Tu pareja"
+
+            // El RPC se encarga de obtener el email del partner y desactivar
+            const response = await deactivateCoupleSpace(space.id, currentUserName)
+
+            if (response.success) {
+                showToast("success", "Espacio desactivado", "El espacio ha sido desactivado y se ha notificado a tu pareja")
+                await loadSpaces()
+            } else {
+                showToast("error", "Error", response.error || "No se pudo desactivar el espacio")
+            }
+        } catch (error) {
+            console.error("[CoupleSpaces] Error deactivating:", error)
+            showToast("error", "Error", "Ocurrió un error inesperado")
+        } finally {
+            setDeactivatingSpaceId(null)
+        }
+    }
+
+    const handleReactivateSpace = async (space: CoupleSpaceWithMembers) => {
+        if (!confirm("💜 ¿Quieres reactivar este espacio?\n\nSe enviará una notificación por correo a tu pareja avisándole de esta buena noticia.")) {
+            return
+        }
+
+        setReactivatingSpaceId(space.id)
+
+        try {
+            const { reactivateCoupleSpace } = await import("@/services/coupleSpaceService")
+            const { getProfile } = await import("@/services/authService")
+            
+            // Obtener nombre del usuario actual
+            const profileResult = await getProfile()
+            const currentUserName = profileResult.profile?.username || profileResult.profile?.display_name || "Tu pareja"
+
+            // El RPC se encarga de verificar permisos, reactivar y obtener email del partner
+            const response = await reactivateCoupleSpace(space.id, currentUserName)
+
+            if (response.success) {
+                showToast("success", "¡Espacio reactivado!", "El espacio está activo nuevamente y se ha notificado a tu pareja")
+                await loadSpaces()
+            } else {
+                showToast("error", "Error", response.error || "No se pudo reactivar el espacio")
+            }
+        } catch (error) {
+            console.error("[CoupleSpaces] Error reactivating:", error)
+            showToast("error", "Error", "Ocurrió un error inesperado")
+        } finally {
+            setReactivatingSpaceId(null)
+        }
+    }
+
+    // Determina si el usuario actual puede reactivar un espacio
+    // Solo puede reactivar quien NO lo desactivó
+    const canReactivate = (space: CoupleSpaceWithMembers): boolean => {
+        if (space.status !== 'paused') return false
+        if (!space.deactivated_by) return false
+        if (!currentUserId) return false
+        // Solo puede reactivar si NO fue quien lo desactivó
+        return space.deactivated_by !== currentUserId
+    }
+
+    // Determina si el usuario actual puede desactivar un espacio
+    const canDeactivate = (space: CoupleSpaceWithMembers): boolean => {
+        return space.status === 'active'
     }
 
     if (isLoading) {
@@ -205,18 +296,70 @@ export default function CoupleSpaces() {
                                             </span>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-1 sm:gap-2">
+                                        {/* Botón reactivar - solo si está pausado y NO fue quien desactivó */}
+                                        {canReactivate(space) && (
+                                            <Button
+                                                onClick={() => handleReactivateSpace(space)}
+                                                variant="ghost"
+                                                size="sm"
+                                                disabled={reactivatingSpaceId === space.id}
+                                                className="text-green-500 hover:text-green-600 hover:bg-green-50"
+                                                title="Reactivar espacio"
+                                            >
+                                                {reactivatingSpaceId === space.id ? (
+                                                    <div className="w-4 h-4 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
+                                                ) : (
+                                                    <PlayCircle className="w-4 h-4" />
+                                                )}
+                                            </Button>
+                                        )}
 
+                                        {/* Botón desactivar - solo si está activo */}
+                                        {canDeactivate(space) && (
+                                            <Button
+                                                onClick={() => handleDeactivateSpace(space)}
+                                                variant="ghost"
+                                                size="sm"
+                                                disabled={deactivatingSpaceId === space.id}
+                                                className="text-amber-500 hover:text-amber-600 hover:bg-amber-50"
+                                                title="Desactivar espacio"
+                                            >
+                                                {deactivatingSpaceId === space.id ? (
+                                                    <div className="w-4 h-4 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
+                                                ) : (
+                                                    <Power className="w-4 h-4" />
+                                                )}
+                                            </Button>
+                                        )}
+                                        
+                                        {/* Botón abandonar */}
                                         <Button
                                             onClick={() => handleLeaveSpace(space.id)}
                                             variant="ghost"
                                             size="sm"
                                             className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                                            title="Abandonar espacio"
                                         >
                                             <LeaveIcon className="w-4 h-4" />
                                         </Button>
                                     </div>
                                 </div>
+
+                                {/* Info adicional si está pausado */}
+                                {space.status === "paused" && (
+                                    <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-xl text-sm">
+                                        {canReactivate(space) ? (
+                                            <p className="text-yellow-800">
+                                                💜 Tu pareja desactivó este espacio. <strong>Puedes reactivarlo</strong> si lo deseas.
+                                            </p>
+                                        ) : (
+                                            <p className="text-yellow-800">
+                                                ⏸️ Desactivaste este espacio. <strong>Solo tu pareja puede reactivarlo.</strong>
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
 
                                 {space.partner ? (
                                     <div className="flex items-center gap-3 p-3 bg-[#FDFBFF] rounded-xl">
