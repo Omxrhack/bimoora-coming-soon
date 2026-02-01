@@ -149,19 +149,19 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                     {/* Navigation */}
                     <nav className="flex-1 space-y-3">
                         {menuItems.map((item) => {
-                            const isComingSoon = ["memories", "calendar"].includes(item.id)
+                            const isComingSoon = ["memories", "calendar", "settings"].includes(item.id)
                             const isActive = activeItem === item.id
+
+                            const comingSoonHref: Record<string, string> = {
+                                memories: "/espacio/recuerdos",
+                                calendar: "/espacio/calendario",
+                                settings: "/espacio/ajustes",
+                            }
 
                             return (
                                 <a
                                     key={item.id}
-                                    href={isComingSoon ? "#" : item.href}
-                                    onClick={(e) => {
-                                        if (isComingSoon) {
-                                            e.preventDefault()
-                                            // showToast('info', 'Próximamente', 'Esta funcionalidad estará disponible muy pronto.')
-                                        }
-                                    }}
+                                    href={isComingSoon ? comingSoonHref[item.id] : item.href}
                                     className={`
                                     flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-300 group relative overflow-hidden
                                     ${isActive

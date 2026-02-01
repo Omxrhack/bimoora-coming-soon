@@ -1,9 +1,11 @@
 ---
+import PrivateRoute from "@/components/auth/PrivateRoute";
 import Layout from "../../layouts/Layout.astro";
 ---
-
 <Layout title="Espacio de Pareja - Bimoora">
-    <div id="space-root"></div>
+    <PrivateRoute client:only="react">
+        <div id="space-root"></div>
+    </PrivateRoute>
 </Layout>
 
 <script>

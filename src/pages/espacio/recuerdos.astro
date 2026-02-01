@@ -1,0 +1,45 @@
+---
+import Layout from "@/layouts/Layout.astro"
+---
+
+<Layout title="Próximamente | Bimoora">
+    <div class="min-h-screen bg-gradient-to-br from-[#FDFBFF] via-[#F5F0FF] to-[#FFF5F7] flex flex-col items-center justify-center px-4">
+        <div class="text-center max-w-md">
+            <!-- Icon -->
+            <div class="w-24 h-24 mx-auto mb-8 bg-gradient-to-br from-[#FF8FAB]/20 to-[#A89CFF]/20 rounded-full flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 text-[#FF8FAB]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                </svg>
+            </div>
+            
+            <!-- Title -->
+            <h1 class="text-3xl sm:text-4xl font-serif font-bold text-[#1E1B4B] mb-4">
+                ¡Próximamente!
+            </h1>
+            
+            <!-- Description -->
+            <p class="text-base sm:text-lg text-[#6B7280] mb-8 leading-relaxed">
+                La sección de <span class="text-[#FF8FAB] font-semibold">Recuerdos</span> estará disponible muy pronto.<br />
+                Estamos trabajando para traerte la mejor experiencia.
+            </p>
+            
+            <!-- Badge -->
+            <span class="inline-block px-5 py-2.5 rounded-full bg-gradient-to-r from-[#FF8FAB]/20 to-[#E8D4F8]/40 text-[#FF8FAB] font-semibold text-sm border border-[#FF8FAB]/20">
+                Bimoora
+            </span>
+            
+            <!-- Back Button -->
+            <div class="mt-10">
+                <a 
+                    href="/dashboard" 
+                    class="inline-flex items-center gap-2 px-6 py-3 bg-[#1E1B4B] text-white rounded-xl font-medium hover:bg-[#2d2a5c] transition-colors shadow-lg shadow-[#1E1B4B]/20"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                    Volver al inicio
+                </a>
+            </div>
+        </div>
+    </div>
+</Layout>
