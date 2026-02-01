@@ -29,6 +29,7 @@ export default function RequestCode({
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
+  const [returnTo, setReturnTo] = useState<string | null>(null);
 
   // ========================================================================
   // GUARDS ANTI-REPETICIÓN
@@ -36,7 +37,7 @@ export default function RequestCode({
   const isSubmittingRef = useRef(false);
 
   // ========================================================================
-  // PERSISTENCIA DE COOLDOWN
+  // PERSISTENCIA DE COOLDOWN Y RETURNTO
   // ========================================================================
   useEffect(() => {
     // Check if user is already logged in
@@ -44,10 +45,28 @@ export default function RequestCode({
       const { getSession } = await import('@/services/authOtp');
       const { session } = await getSession();
       if (session) {
-        window.location.href = '/dashboard';
+        // Si hay returnTo guardado, ir ahí
+        const savedReturnTo = sessionStorage.getItem('auth_returnTo');
+        if (savedReturnTo) {
+          sessionStorage.removeItem('auth_returnTo');
+          window.location.href = savedReturnTo;
+        } else {
+          window.location.href = '/dashboard';
+        }
       }
     };
     checkSession();
+
+    // Leer returnTo de la URL y guardarlo
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const urlReturnTo = params.get('returnTo');
+      if (urlReturnTo) {
+        setReturnTo(urlReturnTo);
+        sessionStorage.setItem('auth_returnTo', urlReturnTo);
+        console.log('[RequestCode] Saved returnTo:', urlReturnTo);
+      }
+    }
 
     // Al montar, recuperar cooldown si existe y es válido
     const savedCooldown = sessionStorage.getItem('req_otp_cooldown');

@@ -36,6 +36,13 @@ function CrearCuentaFormContent() {
         setInviteCode(code)
         console.log('[CrearCuenta] Invite code found:', code)
       }
+      
+      // También guardar returnTo si existe
+      const urlReturnTo = params.get('returnTo')
+      if (urlReturnTo) {
+        sessionStorage.setItem('auth_returnTo', urlReturnTo)
+        console.log('[CrearCuenta] Saved returnTo:', urlReturnTo)
+      }
     }
   }, [])
 

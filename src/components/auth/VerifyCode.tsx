@@ -246,6 +246,15 @@ export default function VerifyCode({
       setSuccess('¡Verificado! Redirigiendo...');
       // No liberamos isVerifyingRef para evitar doble submit durante redirect
       setTimeout(() => {
+        // Primero verificar si hay returnTo guardado en sessionStorage
+        const savedReturnTo = sessionStorage.getItem('auth_returnTo');
+        if (savedReturnTo) {
+          sessionStorage.removeItem('auth_returnTo');
+          console.log('[VerifyCode] Redirecting to saved returnTo:', savedReturnTo);
+          window.location.href = savedReturnTo;
+          return;
+        }
+        
         // Si hay inviteCode, añadirlo a la URL de redirección
         let finalRedirect = redirectTo;
         if (inviteCode) {
