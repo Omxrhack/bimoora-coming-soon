@@ -1,0 +1,16 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import DashboardLayout from "../../components/dashboard/DashboardLayout";
+import PrivateRoute from "../../components/auth/PrivateRoute";
+import CoupleCalendar from "../../components/dashboard/CoupleCalendar";
+---
+
+<Layout title="Calendario - Bimoora">
+    <PrivateRoute client:load redirectTo="/">
+        <DashboardLayout client:load activeItem="calendar">
+            <div class="animate-fade-in-up">
+                <CoupleCalendar client:only="react" fullPage={true} />
+            </div>
+        </DashboardLayout>
+    </PrivateRoute>
+</Layout>

@@ -1,76 +1,126 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
-import { ArrowLeft, Clock, Calendar as CalendarIcon, Camera } from "lucide-react"
+import React, { useState, useEffect, useCallback, useRef } from "react"
 import FlameCounter from "./FlameCounter"
-import EventsHeader from "./EventsHeader"
 import BottomNav from "./BottomNav"
 import SpaceLayout from "./SpaceLayout"
 import SpaceHero from "./SpaceHero"
-import { GlassCard } from "@/components/ui/GlassCard"
+import QuickActions from "./QuickActions"
+import UpcomingEvents from "./UpcomingEvents"
+import { TouchNotification } from "./TouchNotification"
+import { NotificationsPanel } from "./NotificationsPanel"
 import { useToast, ToastProvider } from "@/components/ui/CustomToast"
+import { getUserCoupleSpaces, type CoupleSpaceWithMembers } from "@/services/coupleSpaceService"
+import { getLastReceivedTouch, markTouchesAsRead, getUnreadTouchCount, sendQuickTouch, type QuickTouch } from "@/services/quickTouchService"
+import { supabase } from "@/lib/supabase"
 
 function SpaceContentInner() {
     const { showToast } = useToast()
-    const [activeTab, setActiveTab] = useState("memories")
-    const [spaceData, setSpaceData] = useState<any>(null)
+    const [activeTab, setActiveTab] = useState("home")
+    const [spaceData, setSpaceData] = useState<CoupleSpaceWithMembers | null>(null)
     const [isLoading, setIsLoading] = useState(true)
+    const [incomingTouch, setIncomingTouch] = useState<QuickTouch | null>(null)
+    const [unreadTouchCount, setUnreadTouchCount] = useState(0)
+    const [showNotifications, setShowNotifications] = useState(false)
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+    const lastTouchIdRef = useRef<string | null>(null)
+    const pollIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
-    // Mock data - replace with actual API call
-    const mockEvents = [
-        {
-            id: "1",
-            title: "Primer encuentro",
-            date: "2018-03-12",
-            icon: "heart",
-            partner: "Invitado"
-        },
-        // ... (can expand mock data if needed)
-    ]
+    // Check for new touches and update count
+    const checkForNewTouches = useCallback(async (coupleId: string) => {
+        try {
+            // Get unread count
+            const { success: countSuccess, count } = await getUnreadTouchCount(coupleId)
+            if (countSuccess) {
+                setUnreadTouchCount(count)
+            }
 
-    useEffect(() => {
-        // TODO: Load space data from API
-        // For now, using mock data and extracting ID from URL if possible
-        const pathParts = window.location.pathname.split('/')
-        const urlId = pathParts[pathParts.length - 1]
-
-        setTimeout(() => {
-            setSpaceData({
-                id: urlId || "demo",
-                title: "Nuestro Espacio",
-                startDate: "2023-01-01", // Default date for demo
-                events: mockEvents
-            })
-            setIsLoading(false)
-        }, 800)
+            // Get last received touch
+            const { success, touch } = await getLastReceivedTouch(coupleId)
+            
+            if (success && touch && touch.id !== lastTouchIdRef.current) {
+                // New touch received!
+                lastTouchIdRef.current = touch.id
+                
+                // Only show notification if touch is recent (within last 30 seconds)
+                const touchTime = new Date(touch.created_at).getTime()
+                const now = Date.now()
+                if (now - touchTime < 30000) {
+                    setIncomingTouch(touch)
+                }
+            }
+        } catch (error) {
+            console.error('Error checking for touches:', error)
+        }
     }, [])
 
-    const handleEventClick = (event: any) => {
-        showToast("info", event.title, `Fecha: ${event.date}`)
-    }
+    useEffect(() => {
+        const loadSpaceData = async () => {
+            try {
+                // Get current user
+                const { data: { user } } = await supabase.auth.getUser()
+                if (user) {
+                    setCurrentUserId(user.id)
+                }
+
+                const { success, spaces } = await getUserCoupleSpaces()
+                
+                if (success && spaces && spaces.length > 0) {
+                    // Find the space from URL or use first active one
+                    const pathParts = window.location.pathname.split('/')
+                    const urlId = pathParts[pathParts.length - 1]
+                    
+                    const space = spaces.find(s => s.id === urlId) || spaces[0]
+                    setSpaceData(space)
+                    
+                    // Start polling for new touches every 10 seconds
+                    pollIntervalRef.current = setInterval(() => {
+                        checkForNewTouches(space.id)
+                    }, 10000)
+                    
+                    // Initial check
+                    checkForNewTouches(space.id)
+                }
+            } catch (error) {
+                console.error("Error loading space:", error)
+                showToast('error', 'Error', 'No se pudo cargar el espacio')
+            } finally {
+                setIsLoading(false)
+            }
+        }
+
+        loadSpaceData()
+        
+        // Cleanup polling on unmount
+        return () => {
+            if (pollIntervalRef.current) {
+                clearInterval(pollIntervalRef.current)
+            }
+        }
+    }, [checkForNewTouches])
 
     const handleTabChange = (tab: string) => {
-        if (tab === "memories") {
-            window.location.href = "/espacio/recuerdos"
+        if (tab === "gallery") {
+            showToast('info', 'Próximamente', 'La galería de fotos estará disponible muy pronto.')
             return
         }
-        if (tab === "calendar") {
-            window.location.href = "/espacio/calendario"
+        if (tab === "dates") {
+            showToast('info', 'Próximamente', 'El calendario estará disponible muy pronto.')
+            return
+        }
+        if (tab === "love") {
+            showToast('info', 'Próximamente', 'Envía amor a tu pareja muy pronto.')
             return
         }
         setActiveTab(tab)
-        if (tab === "add") {
-            showToast("info", "Próximamente", "Función de agregar contenido")
-            return
-        }
     }
 
     if (isLoading) {
         return (
             <SpaceLayout>
-                <div className="flex-1 flex flex-col items-center justify-center gap-4">
-                    <div className="w-12 h-12 border-4 border-[#FF4D6D] border-t-transparent rounded-full animate-spin" />
-                    <p className="text-slate-400 font-medium animate-pulse">Cargando...</p>
+                <div className="flex-1 flex flex-col items-center justify-center gap-4 min-h-screen">
+                    <div className="w-12 h-12 border-3 border-[#A89CFF] border-t-transparent rounded-full animate-spin" />
+                    <p className="text-[#2D2A5F]/50 font-medium animate-pulse">Cargando tu espacio...</p>
                 </div>
             </SpaceLayout>
         )
@@ -78,88 +128,80 @@ function SpaceContentInner() {
 
     return (
         <SpaceLayout>
-            <SpaceHero title={spaceData?.title || "Espacio"} />
+            {/* Hero with avatars */}
+            <SpaceHero 
+                title={spaceData?.title || "Nuestra Historia"} 
+                startDate={spaceData?.relationship_started_on || spaceData?.created_at}
+                members={spaceData?.members || []}
+                unreadTouchCount={unreadTouchCount}
+                onNotificationClick={() => setShowNotifications(true)}
+            />
 
             {/* Scrollable Content Area */}
-            <div className="flex-1 px-4 pt-2 pb-28 overflow-y-auto no-scrollbar">
-
-                {/* Dashboard View (Memories Tab) */}
-                {activeTab === "memories" && (
-                    <div className="space-y-6 animate-fade-in-up">
-                        {/* 1. Main Stats Card */}
+            <div className="flex-1 pb-24 overflow-y-auto no-scrollbar bg-gradient-to-b from-transparent to-[#F8F7FF]/50">
+                {/* Home Tab */}
+                {activeTab === "home" && (
+                    <div className="space-y-2 animate-fade-in-up">
+                        {/* Flame Counter */}
                         <FlameCounter />
 
-                        {/* 2. Masonry Grid Placeholder */}
-                        <div className="grid grid-cols-2 gap-4">
-                            <GlassCard className="aspect-square flex flex-col items-center justify-center p-4 hover:scale-[1.02] transition-transform cursor-pointer group">
-                                <div className="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center mb-3 group-hover:bg-purple-200 transition-colors">
-                                    <Camera className="w-6 h-6 text-purple-600" />
-                                </div>
-                                <span className="font-semibold text-slate-700">Galería</span>
-                                <span className="text-xs text-slate-400 mt-1">0 Fotos</span>
-                            </GlassCard>
+                        {/* Upcoming Events */}
+                        <UpcomingEvents />
 
-                            <GlassCard className="aspect-square flex flex-col items-center justify-center p-4 hover:scale-[1.02] transition-transform cursor-pointer group">
-                                <div className="w-12 h-12 rounded-full bg-pink-100 flex items-center justify-center mb-3 group-hover:bg-pink-200 transition-colors">
-                                    <Clock className="w-6 h-6 text-pink-600" />
-                                </div>
-                                <span className="font-semibold text-slate-700">Historia</span>
-                                <span className="text-xs text-slate-400 mt-1">Ver Timeline</span>
-                            </GlassCard>
-                        </div>
-
-                        {/* 3. Upcoming Events Preview */}
-                        <div className="pt-2">
-                            <div className="flex items-center justify-between mb-3 px-1">
-                                <h3 className="font-bold text-[#1E1B4B]">Próximos Eventos</h3>
-                                <button className="text-xs text-indigo-600 font-medium">Ver todos</button>
-                            </div>
-                            <EventsHeader
-                                events={spaceData?.events || []}
-                                onEventClick={handleEventClick}
-                            />
-                        </div>
+                        {/* Quick Actions */}
+                        <QuickActions />
                     </div>
                 )}
-
-                {/* Ideas Tab */}
-                {activeTab === "ideas" && (
-                    <div className="flex flex-col items-center justify-center h-[50vh] text-center px-6 animate-fade-in">
-                        <div className="w-24 h-24 bg-yellow-100 rounded-full flex items-center justify-center mb-6 animate-bounce">
-                            <span className="text-4xl">💡</span>
-                        </div>
-                        <h3 className="text-xl font-bold text-[#1E1B4B] mb-2">Ideas para Citas</h3>
-                        <p className="text-slate-500">
-                            Descubre actividades emocionantes para hacer juntos. <br />
-                            <span className="text-indigo-500 font-medium mt-2 block">¡Próximamente!</span>
-                        </p>
-                    </div>
-                )}
-
-                {/* Calendar Tab */}
-                {activeTab === "calendar" && (
-                    <div className="flex flex-col items-center justify-center h-[50vh] text-center px-6 animate-fade-in">
-                        <div className="w-24 h-24 bg-indigo-100 rounded-full flex items-center justify-center mb-6">
-                            <CalendarIcon className="w-10 h-10 text-indigo-600" />
-                        </div>
-                        <h3 className="text-xl font-bold text-[#1E1B4B] mb-2">Calendario</h3>
-                        <p className="text-slate-500">Planifica sus momentos especiales.</p>
-                    </div>
-                )}
-
-                {/* Profile Tab */}
-                {activeTab === "profile" && (
-                    <div className="flex flex-col items-center justify-center h-[50vh] text-center px-6 animate-fade-in">
-                        <GlassCard className="p-8 w-full">
-                            <h3 className="text-xl font-bold text-[#1E1B4B] mb-4">Configuración</h3>
-                            <p className="text-slate-500 text-sm">Ajustes del espacio.</p>
-                        </GlassCard>
-                    </div>
-                )}
-
             </div>
 
+            {/* Bottom Navigation */}
             <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />
+            
+            {/* Incoming Touch Notification */}
+            {incomingTouch && (
+                <TouchNotification
+                    touch={incomingTouch}
+                    onClose={() => {
+                        setIncomingTouch(null)
+                        // Mark as read when dismissed
+                        if (spaceData?.id) {
+                            markTouchesAsRead(spaceData.id)
+                            // Update unread count
+                            setUnreadTouchCount(prev => Math.max(0, prev - 1))
+                        }
+                    }}
+                    onRespond={async (emoji) => {
+                        if (spaceData?.id) {
+                            // Send response emoji back
+                            const { success } = await sendQuickTouch({
+                                couple_id: spaceData.id,
+                                touch_type: 'emoji',
+                                payload: emoji
+                            })
+                            if (success) {
+                                showToast('success', '¡Enviado!', `Respondiste con ${emoji}`)
+                            }
+                            // Mark the touch as read
+                            markTouchesAsRead(spaceData.id)
+                            setUnreadTouchCount(prev => Math.max(0, prev - 1))
+                        }
+                    }}
+                />
+            )}
+
+            {/* Notifications Panel */}
+            {spaceData && currentUserId && (
+                <NotificationsPanel
+                    isOpen={showNotifications}
+                    onClose={() => setShowNotifications(false)}
+                    coupleId={spaceData.id}
+                    currentUserId={currentUserId}
+                    onTouchesRead={() => setUnreadTouchCount(0)}
+                    onRespond={(emoji) => {
+                        showToast('success', '¡Enviado!', `Respondiste con ${emoji}`)
+                    }}
+                />
+            )}
         </SpaceLayout>
     )
 }
