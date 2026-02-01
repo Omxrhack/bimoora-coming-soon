@@ -14,7 +14,9 @@ import {
 import { ToastProvider, useToast } from "@/components/ui/CustomToast"
 import { supabase } from "@/lib/supabase"
 import { GlassCard } from "@/components/ui/GlassCard"
-import { getUserCoupleSpaces } from "@/services/coupleSpaceService"
+import { getUserCoupleSpaces, type CoupleSpaceWithMembers } from "@/services/coupleSpaceService"
+import { getUnreadTouchCount } from "@/services/quickTouchService"
+import { NotificationsPanel } from "@/components/space/NotificationsPanel"
 import bimooraLogo from "@/assets/bimooralogo-sin.png"
 
 interface DashboardLayoutProps {
@@ -28,6 +30,10 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
     const [isSidebarOpen, setIsSidebarOpen] = useState(false)
     const [userProfile, setUserProfile] = useState<any>(null)
     const [partnerProfile, setPartnerProfile] = useState<any>(null)
+    const [showNotifications, setShowNotifications] = useState(false)
+    const [unreadTouchCount, setUnreadTouchCount] = useState(0)
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+    const [coupleId, setCoupleId] = useState<string | null>(null)
 
     useEffect(() => {
         // Fetch user profile and couple space
@@ -36,6 +42,8 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                 const { data: { user } } = await supabase.auth.getUser()
 
                 if (user) {
+                    setCurrentUserId(user.id)
+                    
                     // Set initial basic user profile
                     setUserProfile({
                         email: user.email,
@@ -70,6 +78,14 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
 
                         if (hasSpaces) {
                             const activeSpace = spaces[0]
+                            setCoupleId(activeSpace.id)
+                            
+                            // Get unread touch count
+                            const { success: countSuccess, count } = await getUnreadTouchCount(activeSpace.id)
+                            if (countSuccess) {
+                                setUnreadTouchCount(count)
+                            }
+                            
                             const partner = activeSpace.members.find(m => m.user_id !== user.id)
 
                             if (partner) {
@@ -233,6 +249,21 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
 
             {/* Main Content */}
             <main className="flex-1 min-w-0 overflow-y-auto h-screen">
+                {/* Desktop Notification Bell */}
+                <div className="hidden md:flex fixed top-6 right-10 z-30">
+                    <button 
+                        onClick={() => setShowNotifications(true)}
+                        className="relative p-3 rounded-xl bg-white border border-gray-100 shadow-sm hover:shadow-md transition-all text-[#1E1B4B] hover:bg-gray-50"
+                    >
+                        <Bell className="w-5 h-5" />
+                        {unreadTouchCount > 0 && (
+                            <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] flex items-center justify-center px-1 text-[10px] font-bold text-white bg-gradient-to-r from-[#FF6B9D] to-[#E4A0B7] rounded-full shadow-lg animate-pulse">
+                                {unreadTouchCount > 9 ? '9+' : unreadTouchCount}
+                            </span>
+                        )}
+                    </button>
+                </div>
+
                 {/* Header (Mobile Only / Top Bar) */}
                 <header className="sticky top-0 z-30 flex items-center justify-between px-6 py-4 bg-white/50 backdrop-blur-md md:hidden border-b border-[#E8D4F8]/30">
                     <button
@@ -242,8 +273,16 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                         <Menu className="w-6 h-6" />
                     </button>
                     <span className="font-bold text-[#1E1B4B]">Bimoora</span>
-                    <button className="p-2 rounded-lg text-[#1E1B4B] hover:bg-gray-100">
+                    <button 
+                        onClick={() => setShowNotifications(true)}
+                        className="relative p-2 rounded-lg text-[#1E1B4B] hover:bg-gray-100"
+                    >
                         <Bell className="w-5 h-5" />
+                        {unreadTouchCount > 0 && (
+                            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold text-white bg-gradient-to-r from-[#FF6B9D] to-[#E4A0B7] rounded-full shadow-lg animate-pulse">
+                                {unreadTouchCount > 9 ? '9+' : unreadTouchCount}
+                            </span>
+                        )}
                     </button>
                 </header>
 
@@ -251,6 +290,20 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                     {children}
                 </div>
             </main>
+
+            {/* Notifications Panel */}
+            {coupleId && currentUserId && (
+                <NotificationsPanel
+                    isOpen={showNotifications}
+                    onClose={() => setShowNotifications(false)}
+                    coupleId={coupleId}
+                    currentUserId={currentUserId}
+                    onTouchesRead={() => setUnreadTouchCount(0)}
+                    onRespond={(emoji) => {
+                        showToast('success', '¡Enviado!', `Respondiste con ${emoji}`)
+                    }}
+                />
+            )}
         </div>
     )
 }

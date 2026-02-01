@@ -103,7 +103,7 @@ export async function sendQuickTouch(input: SendTouchInput): Promise<{
 }
 
 /**
- * Get recent touches for a couple
+ * Get recent touches for a couple using RPC to avoid RLS issues
  */
 export async function getRecentTouches(coupleId: string, limit = 20, forceRefresh = false): Promise<{
     success: boolean
@@ -122,27 +122,30 @@ export async function getRecentTouches(coupleId: string, limit = 20, forceRefres
             return { success: false, error: 'No autenticado' }
         }
 
-        const { data, error } = await supabase
-            .from('quick_touches')
-            .select(`
-                *,
-                sender:profiles!sender_id (
-                    display_name,
-                    avatar_url
-                )
-            `)
-            .eq('couple_id', coupleId)
-            .order('created_at', { ascending: false })
-            .limit(limit)
+        // Use RPC function to avoid RLS stack depth issues
+        const { data, error } = await supabase.rpc('get_couple_touches', {
+            p_couple_id: coupleId,
+            p_limit: limit
+        })
 
         if (error) {
             console.error('[QuickTouchService] Error fetching touches:', error)
             return { success: false, error: error.message }
         }
 
+        // Map RPC response to QuickTouch format
         const touches = (data || []).map((t: any) => ({
-            ...t,
-            sender: t.sender || null
+            id: t.id,
+            couple_id: t.couple_id,
+            sender_id: t.sender_id,
+            touch_type: t.touch_type as TouchType,
+            payload: t.payload,
+            read_at: t.read_at,
+            created_at: t.created_at,
+            sender: {
+                display_name: t.sender_display_name,
+                avatar_url: t.sender_avatar_url
+            }
         })) as QuickTouch[]
 
         // Update cache
@@ -156,7 +159,7 @@ export async function getRecentTouches(coupleId: string, limit = 20, forceRefres
 }
 
 /**
- * Get the last touch received (not sent by current user)
+ * Get the last touch received (not sent by current user) using RPC
  */
 export async function getLastReceivedTouch(coupleId: string): Promise<{
     success: boolean
@@ -169,27 +172,37 @@ export async function getLastReceivedTouch(coupleId: string): Promise<{
             return { success: false, error: 'No autenticado' }
         }
 
-        const { data, error } = await supabase
-            .from('quick_touches')
-            .select(`
-                *,
-                sender:profiles!sender_id (
-                    display_name,
-                    avatar_url
-                )
-            `)
-            .eq('couple_id', coupleId)
-            .neq('sender_id', user.id)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle() // Use maybeSingle instead of single to avoid 406 error
+        // Use RPC function to avoid RLS stack depth issues
+        const { data, error } = await supabase.rpc('get_last_received_touch', {
+            p_couple_id: coupleId
+        })
 
         if (error) {
             console.error('[QuickTouchService] Error fetching last touch:', error)
             return { success: false, error: error.message }
         }
 
-        return { success: true, touch: data as QuickTouch || null }
+        if (!data || data.length === 0) {
+            return { success: true, touch: null }
+        }
+
+        // Map RPC response to QuickTouch format
+        const t = data[0]
+        const touch: QuickTouch = {
+            id: t.id,
+            couple_id: t.couple_id,
+            sender_id: t.sender_id,
+            touch_type: t.touch_type as TouchType,
+            payload: t.payload,
+            read_at: t.read_at,
+            created_at: t.created_at,
+            sender: {
+                display_name: t.sender_display_name,
+                avatar_url: t.sender_avatar_url
+            }
+        }
+
+        return { success: true, touch }
     } catch (error) {
         console.error('[QuickTouchService] Unexpected error:', error)
         return { success: false, error: 'Error inesperado' }
@@ -197,40 +210,38 @@ export async function getLastReceivedTouch(coupleId: string): Promise<{
 }
 
 /**
- * Get count of unread touches
+ * Get count of unread touches using RPC
  */
 export async function getUnreadTouchCount(coupleId: string): Promise<{
     success: boolean
-    count?: number
+    count: number
     error?: string
 }> {
     try {
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) {
-            return { success: false, error: 'No autenticado' }
+            return { success: false, count: 0, error: 'No autenticado' }
         }
 
-        const { count, error } = await supabase
-            .from('quick_touches')
-            .select('*', { count: 'exact', head: true })
-            .eq('couple_id', coupleId)
-            .neq('sender_id', user.id)
-            .is('read_at', null)
+        // Use RPC function to avoid RLS stack depth issues
+        const { data, error } = await supabase.rpc('get_unread_touch_count', {
+            p_couple_id: coupleId
+        })
 
         if (error) {
             console.error('[QuickTouchService] Error counting unread:', error)
-            return { success: false, error: error.message }
+            return { success: false, count: 0, error: error.message }
         }
 
-        return { success: true, count: count || 0 }
+        return { success: true, count: data || 0 }
     } catch (error) {
         console.error('[QuickTouchService] Unexpected error:', error)
-        return { success: false, error: 'Error inesperado' }
+        return { success: false, count: 0, error: 'Error inesperado' }
     }
 }
 
 /**
- * Mark touches as read
+ * Mark touches as read using RPC
  */
 export async function markTouchesAsRead(coupleId: string): Promise<{
     success: boolean
@@ -242,12 +253,10 @@ export async function markTouchesAsRead(coupleId: string): Promise<{
             return { success: false, error: 'No autenticado' }
         }
 
-        const { error } = await supabase
-            .from('quick_touches')
-            .update({ read_at: new Date().toISOString() })
-            .eq('couple_id', coupleId)
-            .neq('sender_id', user.id)
-            .is('read_at', null)
+        // Use RPC function to avoid RLS stack depth issues
+        const { error } = await supabase.rpc('mark_touches_as_read', {
+            p_couple_id: coupleId
+        })
 
         if (error) {
             console.error('[QuickTouchService] Error marking as read:', error)

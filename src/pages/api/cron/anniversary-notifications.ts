@@ -19,61 +19,37 @@ interface AnniversaryData {
     member2_name: string
 }
 
-// Generar mensaje romántico basado en el contexto
-function generateRomanticMessage(data: AnniversaryData, isReminder: boolean): { subject: string, intro: string, message: string } {
+// Generar mensaje basado en el contexto
+function generateMessage(data: AnniversaryData, isReminder: boolean): { subject: string, title: string, message: string } {
     const { anniversary_type, months_together, years_together } = data
     
     if (anniversary_type === 'yearly') {
         if (isReminder) {
             return {
-                subject: `💕 ¡En 5 días celebran ${years_together} ${years_together === 1 ? 'año' : 'años'} juntos!`,
-                intro: `¡Se acerca una fecha muy especial!`,
-                message: `En solo 5 días celebrarán ${years_together} ${years_together === 1 ? 'año' : 'años'} de amor juntos. 
-
-Es el momento perfecto para planear algo especial. ¿Qué tal una cena romántica, un regalo sorpresa, o simplemente escribir una carta de amor?
-
-${years_together === 1 ? '¡Su primer año juntos es muy especial! 🎉' : `${years_together} años de amor es algo increíble. ¡Felicidades! 🎊`}`
+                subject: `En 5 dias celebran ${years_together} ${years_together === 1 ? 'ano' : 'anos'} juntos`,
+                title: `Se acerca una fecha especial`,
+                message: `En solo 5 dias celebraran ${years_together} ${years_together === 1 ? 'ano' : 'anos'} de amor juntos. Es el momento perfecto para planear algo especial.`
             }
         } else {
             return {
-                subject: `🎉 ¡Feliz ${years_together}${years_together === 1 ? 'er' : 'º'} Aniversario!`,
-                intro: `¡Hoy es el gran día!`,
-                message: `¡Felicidades! Hoy celebran ${years_together} ${years_together === 1 ? 'año' : 'años'} de amor juntos.
-
-${years_together === 1 ? 'Un año entero compartiendo risas, sueños y amor. ¡Es solo el comienzo! 💜' : 
-`${years_together} años de aventuras, de superar retos juntos, de crecer como pareja. Su amor es inspirador. 💕`}
-
-Que este día esté lleno de amor, recuerdos y nuevos sueños por cumplir.`
+                subject: `Feliz ${years_together} ${years_together === 1 ? 'ano' : 'anos'} juntos`,
+                title: `Feliz Aniversario`,
+                message: `Hoy celebran ${years_together} ${years_together === 1 ? 'ano' : 'anos'} de amor juntos. Que este dia este lleno de amor, recuerdos y nuevos suenos por cumplir.`
             }
         }
     } else {
         // Monthly anniversary
         if (isReminder) {
-            const specialMonths = [6, 12, 18, 24, 36]
-            const isSpecialMonth = specialMonths.includes(months_together)
-            
             return {
-                subject: `💜 ¡En 5 días cumplen ${months_together} ${months_together === 1 ? 'mes' : 'meses'}!`,
-                intro: `¡Se acerca su mensiversario!`,
-                message: `En 5 días celebrarán ${months_together} ${months_together === 1 ? 'mes' : 'meses'} juntos.
-
-${isSpecialMonth ? `¡${months_together} meses es un número especial! Merece una celebración única. 🌟` : 
-'Cada mes juntos es un logro. No olviden celebrar su amor. 💕'}
-
-¿Ya pensaron cómo celebrarlo? Un detalle pequeño puede significar mucho.`
+                subject: `En 5 dias cumplen ${months_together} ${months_together === 1 ? 'mes' : 'meses'}`,
+                title: `Se acerca su mensiversario`,
+                message: `En 5 dias celebraran ${months_together} ${months_together === 1 ? 'mes' : 'meses'} juntos. Cada mes es un logro, no olviden celebrar su amor.`
             }
         } else {
             return {
-                subject: `💕 ¡Feliz ${months_together} ${months_together === 1 ? 'mes' : 'meses'} juntos!`,
-                intro: `¡Feliz Mensiversario!`,
-                message: `¡Hoy cumplen ${months_together} ${months_together === 1 ? 'mes' : 'meses'} de amor!
-
-${months_together === 1 ? 'Su primer mes juntos. El comienzo de una hermosa historia. 🌱' :
-months_together < 6 ? 'Cada día juntos es una bendición. Sigan construyendo su historia. 💜' :
-months_together < 12 ? '¡Casi un año! Su amor crece más fuerte cada día. 🌸' :
-'El tiempo pasa, pero el amor solo se hace más fuerte. ¡Felicidades! 💕'}
-
-Aprovechen este día para recordar por qué se eligieron el uno al otro.`
+                subject: `Feliz ${months_together} ${months_together === 1 ? 'mes' : 'meses'} juntos`,
+                title: `Feliz Mensiversario`,
+                message: `Hoy cumplen ${months_together} ${months_together === 1 ? 'mes' : 'meses'} de amor. Aprovechen este dia para recordar por que se eligieron el uno al otro.`
             }
         }
     }
@@ -86,7 +62,7 @@ function generateEmailHTML(
     data: AnniversaryData, 
     isReminder: boolean
 ): string {
-    const { intro, message } = generateRomanticMessage(data, isReminder)
+    const { title, message } = generateMessage(data, isReminder)
     const formattedDate = new Date(data.anniversary_date).toLocaleDateString('es-ES', {
         weekday: 'long',
         day: 'numeric',
@@ -94,119 +70,161 @@ function generateEmailHTML(
         year: 'numeric'
     })
 
-    return `
-<!DOCTYPE html>
-<html>
+    const timeLabel = data.anniversary_type === 'yearly' 
+        ? `${data.years_together} ${data.years_together === 1 ? 'ano' : 'anos'}`
+        : `${data.months_together} ${data.months_together === 1 ? 'mes' : 'meses'}`
+
+    return `<!DOCTYPE html>
+<html lang="es">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
-<body style="margin: 0; padding: 0; background-color: #f8f4ff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8f4ff; padding: 40px 20px;">
-        <tr>
-            <td align="center">
-                <table width="100%" style="max-width: 500px;" cellpadding="0" cellspacing="0">
-                    
-                    <!-- Logo -->
-                    <tr>
-                        <td style="text-align: center; padding-bottom: 24px;">
-                            <span style="font-size: 32px;">💜</span>
-                            <span style="font-size: 24px; font-weight: 700; color: #A89CFF; margin-left: 8px;">Bimoora</span>
-                        </td>
-                    </tr>
+<body style="margin:0; padding:0; background-color:#FFFFFF; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FFFFFF; padding:48px 20px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
 
-                    <!-- Main Card -->
-                    <tr>
-                        <td>
-                            <table width="100%" cellpadding="0" cellspacing="0" style="background: linear-gradient(135deg, #ffffff 0%, #faf8ff 100%); border-radius: 24px; overflow: hidden; box-shadow: 0 4px 24px rgba(168, 156, 255, 0.15);">
-                                
-                                <!-- Header with hearts -->
-                                <tr>
-                                    <td style="background: linear-gradient(135deg, #A89CFF 0%, #E4A0B7 100%); padding: 32px; text-align: center;">
-                                        <div style="font-size: 48px; margin-bottom: 16px;">
-                                            ${isReminder ? '💕' : '🎉'}
-                                        </div>
-                                        <h1 style="margin: 0; color: white; font-size: 24px; font-weight: 700; line-height: 1.3;">
-                                            ${intro}
-                                        </h1>
-                                    </td>
-                                </tr>
-
-                                <!-- Content -->
-                                <tr>
-                                    <td style="padding: 32px;">
-                                        <p style="margin: 0 0 20px; color: #2D2A5F; font-size: 16px; line-height: 1.6;">
-                                            Hola <strong>${recipientName}</strong> 👋
-                                        </p>
-                                        
-                                        <p style="margin: 0 0 24px; color: #2D2A5F; font-size: 16px; line-height: 1.8; white-space: pre-line;">
-                                            ${message}
-                                        </p>
-
-                                        <!-- Date Card -->
-                                        <div style="background: linear-gradient(135deg, #f8f4ff 0%, #fff0f5 100%); border-radius: 16px; padding: 20px; margin: 24px 0; text-align: center;">
-                                            <p style="margin: 0 0 8px; color: #A89CFF; font-size: 14px; font-weight: 600;">
-                                                ${isReminder ? '📅 Fecha a celebrar' : '📅 Hoy'}
-                                            </p>
-                                            <p style="margin: 0; color: #2D2A5F; font-size: 18px; font-weight: 700; text-transform: capitalize;">
-                                                ${formattedDate}
-                                            </p>
-                                            ${data.anniversary_type === 'yearly' ? `
-                                                <p style="margin: 12px 0 0; color: #E4A0B7; font-size: 24px; font-weight: 700;">
-                                                    ${data.years_together} ${data.years_together === 1 ? 'año' : 'años'} 💕
-                                                </p>
-                                            ` : `
-                                                <p style="margin: 12px 0 0; color: #E4A0B7; font-size: 24px; font-weight: 700;">
-                                                    ${data.months_together} ${data.months_together === 1 ? 'mes' : 'meses'} 💜
-                                                </p>
-                                            `}
-                                        </div>
-
-                                        <!-- Partner mention -->
-                                        <p style="margin: 0 0 24px; color: #6B6B6B; font-size: 14px; text-align: center;">
-                                            Tú y <strong style="color: #E4A0B7;">${partnerName}</strong> en ${data.space_title || 'vuestro espacio'}
-                                        </p>
-
-                                        <!-- CTA Button -->
-                                        <a href="https://bimoora.com/dashboard/calendar" 
-                                           style="display: block; background: linear-gradient(135deg, #A89CFF 0%, #E4A0B7 100%); color: white; text-decoration: none; padding: 16px 32px; border-radius: 12px; font-weight: 600; font-size: 16px; text-align: center;">
-                                            Ver Calendario 📅
-                                        </a>
-
-                                        <!-- Suggestion -->
-                                        <div style="margin-top: 24px; padding: 16px; background-color: #faf8ff; border-radius: 12px; border-left: 4px solid #A89CFF;">
-                                            <p style="margin: 0; color: #6B6B6B; font-size: 14px;">
-                                                💡 <strong>Idea:</strong> ${isReminder ? 
-                                                    'Envía un toque de amor en Bimoora para recordarle lo especial que es.' : 
-                                                    'Marca este día con un 🔥 en el calendario para recordarlo siempre.'}
-                                            </p>
-                                        </div>
-                                    </td>
-                                </tr>
-
-                            </table>
-                        </td>
-                    </tr>
-
-                    <!-- Footer -->
-                    <tr>
-                        <td style="padding: 24px; text-align: center;">
-                            <p style="margin: 0; color: #A89CFF; font-size: 14px;">
-                                Hecho con 💜 por <strong>Bimoora</strong>
-                            </p>
-                            <p style="margin: 8px 0 0; color: #9B9B9B; font-size: 12px;">
-                                La app para parejas que cuidan su amor
-                            </p>
-                        </td>
-                    </tr>
-
-                </table>
+          <!-- Header -->
+          <tr>
+            <td style="padding-bottom:32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td>
+                    <span style="font-size:24px; font-weight:700; color:#1F2937; letter-spacing:-0.5px;">bimoora</span>
+                  </td>
+                  <td align="right">
+                    <span style="display:inline-block; padding:6px 12px; background:#F3F4F6; border-radius:6px; font-size:11px; font-weight:600; color:#6B7280; text-transform:uppercase; letter-spacing:0.5px;">Aniversario</span>
+                  </td>
+                </tr>
+              </table>
             </td>
-        </tr>
-    </table>
+          </tr>
+
+          <!-- Main Card -->
+          <tr>
+            <td>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF; border-radius:16px; border:1px solid #E5E7EB; overflow:hidden;">
+                
+                <!-- Card Header -->
+                <tr>
+                  <td style="padding:32px 32px 24px 32px; border-bottom:1px solid #F3F4F6;">
+                    <p style="margin:0 0 8px 0; font-size:13px; color:#6B7280; font-weight:500;">
+                      ${isReminder ? 'Recordatorio' : 'Celebracion'}
+                    </p>
+                    <h1 style="margin:0; font-size:22px; font-weight:700; color:#111827; line-height:1.3;">
+                      ${title}
+                    </h1>
+                  </td>
+                </tr>
+
+                <!-- Card Body -->
+                <tr>
+                  <td style="padding:24px 32px;">
+                    <p style="margin:0 0 20px 0; font-size:15px; color:#374151; line-height:1.6;">
+                      Hola <strong>${recipientName}</strong>,
+                    </p>
+                    <p style="margin:0 0 24px 0; font-size:15px; color:#374151; line-height:1.6;">
+                      ${message}
+                    </p>
+
+                    <!-- Info Box -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F9FAFB; border-radius:12px; margin-bottom:24px;">
+                      <tr>
+                        <td style="padding:20px;">
+                          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                            <tr>
+                              <td style="padding-bottom:12px;">
+                                <span style="font-size:12px; color:#6B7280;">Fecha</span>
+                                <p style="margin:4px 0 0 0; font-size:14px; font-weight:600; color:#111827; text-transform:capitalize;">${formattedDate}</p>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style="padding-bottom:12px;">
+                                <span style="font-size:12px; color:#6B7280;">Tiempo juntos</span>
+                                <p style="margin:4px 0 0 0; font-size:14px; font-weight:600; color:#111827;">${timeLabel}</p>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style="padding-bottom:12px;">
+                                <span style="font-size:12px; color:#6B7280;">Tu pareja</span>
+                                <p style="margin:4px 0 0 0; font-size:14px; font-weight:600; color:#111827;">${partnerName}</p>
+                              </td>
+                            </tr>
+                            ${data.space_title ? `
+                            <tr>
+                              <td>
+                                <span style="font-size:12px; color:#6B7280;">Espacio</span>
+                                <p style="margin:4px 0 0 0; font-size:14px; font-weight:600; color:#111827;">${data.space_title}</p>
+                              </td>
+                            </tr>
+                            ` : ''}
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- CTA Button -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td>
+                          <a href="https://bimoora.com/dashboard" 
+                             style="display:inline-block; background:#111827; color:#FFFFFF; text-decoration:none; padding:14px 28px; border-radius:10px; font-weight:600; font-size:14px;">
+                            Ver calendario
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+
+                <!-- Card Footer -->
+                <tr>
+                  <td style="padding:20px 32px; background:#F9FAFB; border-top:1px solid #F3F4F6;">
+                    <p style="margin:0; font-size:13px; color:#6B7280; line-height:1.5;">
+                      ${isReminder ? 'Aprovecha para planear algo especial con tu pareja.' : 'No olvides enviar un toque de amor para celebrar.'}
+                    </p>
+                  </td>
+                </tr>
+
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding:32px 0 0 0; text-align:center;">
+              <p style="margin:0 0 8px 0; font-size:12px; color:#9CA3AF;">
+                Este es un mensaje automatico de Bimoora.
+              </p>
+              <p style="margin:0 0 16px 0; font-size:12px; color:#9CA3AF;">
+                2026 Bimoora. Todos los derechos reservados.
+              </p>
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+                <tr>
+                  <td style="padding:0 8px;">
+                    <a href="https://bimoora.com" style="font-size:12px; color:#6B7280; text-decoration:none;">Inicio</a>
+                  </td>
+                  <td style="color:#D1D5DB;">|</td>
+                  <td style="padding:0 8px;">
+                    <a href="https://bimoora.com/help" style="font-size:12px; color:#6B7280; text-decoration:none;">Ayuda</a>
+                  </td>
+                  <td style="color:#D1D5DB;">|</td>
+                  <td style="padding:0 8px;">
+                    <a href="https://bimoora.com/privacy" style="font-size:12px; color:#6B7280; text-decoration:none;">Privacidad</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
 </body>
-</html>
-    `
+</html>`
 }
 
 export const GET: APIRoute = async ({ request }) => {
@@ -259,7 +277,7 @@ export const GET: APIRoute = async ({ request }) => {
         // Enviar recordatorios (5 días antes)
         for (const data of reminders) {
             try {
-                const { subject } = generateRomanticMessage(data, true)
+                const { subject } = generateMessage(data, true)
                 
                 // Email al miembro 1
                 if (data.member1_email) {
@@ -300,7 +318,7 @@ export const GET: APIRoute = async ({ request }) => {
         // Enviar notificaciones del día
         for (const data of dayOf) {
             try {
-                const { subject } = generateRomanticMessage(data, false)
+                const { subject } = generateMessage(data, false)
                 
                 // Email al miembro 1
                 if (data.member1_email) {

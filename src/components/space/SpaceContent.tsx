@@ -8,6 +8,7 @@ import SpaceHero from "./SpaceHero"
 import QuickActions from "./QuickActions"
 import UpcomingEvents from "./UpcomingEvents"
 import { TouchNotification } from "./TouchNotification"
+import { NotificationsPanel } from "./NotificationsPanel"
 import { useToast, ToastProvider } from "@/components/ui/CustomToast"
 import { getUserCoupleSpaces, type CoupleSpaceWithMembers } from "@/services/coupleSpaceService"
 import { getLastReceivedTouch, markTouchesAsRead, getUnreadTouchCount, sendQuickTouch, type QuickTouch } from "@/services/quickTouchService"
@@ -20,6 +21,8 @@ function SpaceContentInner() {
     const [isLoading, setIsLoading] = useState(true)
     const [incomingTouch, setIncomingTouch] = useState<QuickTouch | null>(null)
     const [unreadTouchCount, setUnreadTouchCount] = useState(0)
+    const [showNotifications, setShowNotifications] = useState(false)
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null)
     const lastTouchIdRef = useRef<string | null>(null)
     const pollIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
@@ -54,6 +57,12 @@ function SpaceContentInner() {
     useEffect(() => {
         const loadSpaceData = async () => {
             try {
+                // Get current user
+                const { data: { user } } = await supabase.auth.getUser()
+                if (user) {
+                    setCurrentUserId(user.id)
+                }
+
                 const { success, spaces } = await getUserCoupleSpaces()
                 
                 if (success && spaces && spaces.length > 0) {
@@ -125,9 +134,7 @@ function SpaceContentInner() {
                 startDate={spaceData?.relationship_started_on || spaceData?.created_at}
                 members={spaceData?.members || []}
                 unreadTouchCount={unreadTouchCount}
-                onNotificationClick={() => {
-                    showToast('info', 'Notificaciones', `Tienes ${unreadTouchCount} toque${unreadTouchCount !== 1 ? 's' : ''} sin leer`)
-                }}
+                onNotificationClick={() => setShowNotifications(true)}
             />
 
             {/* Scrollable Content Area */}
@@ -178,6 +185,20 @@ function SpaceContentInner() {
                             markTouchesAsRead(spaceData.id)
                             setUnreadTouchCount(prev => Math.max(0, prev - 1))
                         }
+                    }}
+                />
+            )}
+
+            {/* Notifications Panel */}
+            {spaceData && currentUserId && (
+                <NotificationsPanel
+                    isOpen={showNotifications}
+                    onClose={() => setShowNotifications(false)}
+                    coupleId={spaceData.id}
+                    currentUserId={currentUserId}
+                    onTouchesRead={() => setUnreadTouchCount(0)}
+                    onRespond={(emoji) => {
+                        showToast('success', '¡Enviado!', `Respondiste con ${emoji}`)
                     }}
                 />
             )}
