@@ -43,6 +43,10 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                         name: user.user_metadata?.first_name || user.email?.split('@')[0]
                     })
 
+                    // Check if there's an inviteCode in URL
+                    const params = new URLSearchParams(window.location.search)
+                    const inviteCode = params.get('inviteCode')
+
                     // Get couple space data for partner info
                     const { success, spaces } = await getUserCoupleSpaces()
 
@@ -50,6 +54,13 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                     if (success) {
                         const hasSpaces = spaces && spaces.length > 0
                         const hasSkipped = typeof window !== 'undefined' && localStorage.getItem('bimoora_skip_onboarding') === 'true'
+
+                        // If user has inviteCode, redirect to onboarding to join the space
+                        if (inviteCode) {
+                            console.log('[Dashboard] Redirecting to onboarding with inviteCode:', inviteCode)
+                            window.location.href = `/onboarding/create-space?inviteCode=${encodeURIComponent(inviteCode)}`
+                            return
+                        }
 
                         if (!hasSpaces && !hasSkipped) {
                             // User has no spaces and hasn't skipped intro -> Redirect to onboarding

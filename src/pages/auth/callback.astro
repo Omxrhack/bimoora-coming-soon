@@ -24,7 +24,7 @@ if (error) {
       redirectUrl = `/auth/acceder?error=${encodeURIComponent(message)}`;
     } else if (data.session) {
       // Sesión establecida correctamente, redirigir al perfil
-      redirectUrl = "/dashboard/perfil";
+      redirectUrl = "/dashboard/profile";
     }
   } catch (e) {
     message = "Error procesando la autenticación";

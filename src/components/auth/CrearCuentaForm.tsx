@@ -13,6 +13,7 @@ function CrearCuentaFormContent() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [acceptTerms, setAcceptTerms] = useState(false)
+  const [inviteCode, setInviteCode] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -25,6 +26,18 @@ function CrearCuentaFormContent() {
 
   // Guard para evitar doble submit (StrictMode, doble click)
   const isSubmittingRef = useRef(false)
+
+  // Leer inviteCode de la URL al montar
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      const code = params.get('inviteCode')
+      if (code) {
+        setInviteCode(code)
+        console.log('[CrearCuenta] Invite code found:', code)
+      }
+    }
+  }, [])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({
@@ -90,7 +103,8 @@ function CrearCuentaFormContent() {
       // No mostrar toast, el estado isSubmitting ya muestra el loading
       // Redirigir directamente
       // type=signup porque el email viene del flujo de signUp
-      window.location.href = `/auth/verificar-codigo?email=${encodeURIComponent(normalizedEmail)}&type=signup`
+      const inviteParam = inviteCode ? `&inviteCode=${encodeURIComponent(inviteCode)}` : ''
+      window.location.href = `/auth/verificar-codigo?email=${encodeURIComponent(normalizedEmail)}&type=signup${inviteParam}`
     } else {
       showToast('error', 'Error al registrar', response.error || response.message)
     }
