@@ -31,8 +31,14 @@ export default function CreateSpaceWizard({ onBack }: CreateSpaceWizardProps) {
     const [joinCode, setJoinCode] = useState("")
     const [isJoining, setIsJoining] = useState(false)
 
-    // Polling for invite step
+    // Ref to track if URL params have been parsed (only once on mount)
+    const hasInitializedFromUrl = React.useRef(false)
+
+    // Parse URL params ONCE on mount
     useEffect(() => {
+        if (hasInitializedFromUrl.current) return
+        hasInitializedFromUrl.current = true
+
         const params = new URLSearchParams(window.location.search)
         const joined = params.get('joined')
         const paramSpaceId = params.get('spaceId')
@@ -51,8 +57,10 @@ export default function CreateSpaceWizard({ onBack }: CreateSpaceWizardProps) {
             setStep('join')
             return
         }
+    }, [])
 
-        // Case 3: Creator logic: polling
+    // Polling for invite step (creator waiting for partner)
+    useEffect(() => {
         let interval: NodeJS.Timeout
 
         if (step === 'invite' && spaceId) {
@@ -148,9 +156,13 @@ export default function CreateSpaceWizard({ onBack }: CreateSpaceWizardProps) {
             const response = await joinCoupleSpace(joinCode)
             console.log("[Wizard] Join response:", response)
 
-            if (response.success && response.space) {
+            // Only check for success - space may or may not be returned
+            if (response.success) {
                 console.log("[Wizard] Join Success!")
-                setSpaceId(response.space.id)
+                if (response.space?.id) {
+                    setSpaceId(response.space.id)
+                }
+                setIsJoining(false)
                 setStep('success')
             } else {
                 console.error("[Wizard] Join Failed:", response.error)
