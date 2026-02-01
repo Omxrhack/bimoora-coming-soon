@@ -1,0 +1,20 @@
+{
+  "name": "Bimoora - Donde el amor deja memoria",
+  "short_name": "Bimoora",
+  "description": "App para parejas: un espacio privado para dos con notas, recuerdos y diario inteligente que cuida tu conexión cada día.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FDFBFF",
+  "theme_color": "#A89CFF",
+  "orientation": "portrait",
+  "lang": "es-MX",
+  "categories": ["lifestyle", "social"],
+  "icons": [
+    {
+      "src": "/bimooralogo-sinfondo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

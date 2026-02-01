@@ -11,6 +11,10 @@ import Security from "../components/landing/Security.astro";
 import FAQ from "../components/landing/FAQ.astro";
 import Footer from "../components/landing/Footer.astro";
 
+// SEO Components
+import SchemaOrganization from "../components/seo/SchemaOrganization.astro";
+import SchemaWebsite from "../components/seo/SchemaWebsite.astro";
+
 import LogoSinFondo from "../assets/bimooralogo-sinfondo.png";
 
 // Target date for countdown
@@ -18,25 +22,44 @@ const TARGET_DATE = new Date();
 TARGET_DATE.setMonth(TARGET_DATE.getMonth() + 5);
 const TARGET_DATE_ISO = TARGET_DATE.toISOString();
 
-// Structured Data for SEO
+// Structured Data for SEO - SoftwareApplication
 const structuredData = {
 	"@context": "https://schema.org",
 	"@type": "SoftwareApplication",
-	name: "Bimoora",
+	name: "Bimoora - Donde el amor deja memoria",
+	alternateName: "Bimoora App para Parejas",
 	applicationCategory: "LifestyleApplication",
-	operatingSystem: "iOS, Android",
+	applicationSubCategory: "Relationships",
+	operatingSystem: ["iOS", "Android", "Web"],
 	description:
-		"Un espacio privado para dos: notas, recuerdos y un diario inteligente que cuida su conexión cada día.",
+		"Un espacio privado para dos: notas de amor, recuerdos compartidos y un diario inteligente que cuida su conexión cada día. La app para parejas #1 en México.",
 	offers: {
 		"@type": "Offer",
 		price: "0",
-		priceCurrency: "USD",
+		priceCurrency: "MXN",
+		description: "Descarga gratuita"
 	},
 	aggregateRating: {
 		"@type": "AggregateRating",
 		ratingValue: "4.9",
 		ratingCount: "10000",
+		bestRating: "5",
+		worstRating: "1"
 	},
+	author: {
+		"@type": "Organization",
+		name: "Bimoora",
+		url: "https://www.bimoora.com"
+	},
+	inLanguage: ["es", "en"],
+	featureList: [
+		"Notas de amor privadas",
+		"Diario de pareja inteligente", 
+		"Calendario compartido",
+		"Recuerdos y momentos especiales",
+		"Chat privado encriptado",
+		"Espacio personal"
+	]
 };
 ---
 
@@ -145,11 +168,22 @@ const structuredData = {
 			rel="stylesheet"
 		/>
 
-		<!-- Structured Data (JSON-LD) -->
+		<!-- Structured Data (JSON-LD) - SoftwareApplication -->
 		<script
 			type="application/ld+json"
 			set:html={JSON.stringify(structuredData)}
 		/>
+		
+		<!-- Schema Organization & Website -->
+		<SchemaOrganization />
+		<SchemaWebsite />
+		
+		<!-- PWA Manifest -->
+		<link rel="manifest" href="/manifest.json" />
+		
+		<!-- DNS Prefetch -->
+		<link rel="dns-prefetch" href="https://vnkmbuqpczjmklkgwrgv.supabase.co" />
+		
 		<ClientRouter />
 	</head>
 	<body class="transition-colors duration-300">

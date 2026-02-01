@@ -1,0 +1,27 @@
+# Bimoora - robots.txt
+# https://www.bimoora.com
+
+User-agent: *
+Allow: /
+
+# Bloquear rutas internas y API
+Disallow: /api/
+Disallow: /_astro/
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /espacio/
+Disallow: /onboarding/
+Disallow: /auth/callback
+
+# Permitir crawlers de redes sociales
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
+User-agent: LinkedInBot
+Allow: /
+
+# Sitemap
+Sitemap: https://www.bimoora.com/sitemap-index.xml

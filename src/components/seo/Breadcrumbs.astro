@@ -1,0 +1,48 @@
+---
+/**
+ * Schema BreadcrumbList - Para navegación estructurada
+ * Ayuda a Google a entender la jerarquía del sitio
+ */
+interface BreadcrumbItem {
+  name: string;
+  url: string;
+}
+
+interface Props {
+  items: BreadcrumbItem[];
+}
+
+const { items } = Astro.props;
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": items.map((item, index) => ({
+    "@type": "ListItem",
+    "position": index + 1,
+    "name": item.name,
+    "item": item.url.startsWith('http') ? item.url : `https://www.bimoora.com${item.url}`
+  }))
+};
+---
+
+<!-- Schema para SEO -->
+<script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
+
+<!-- Breadcrumbs visibles (opcional) -->
+<nav aria-label="Breadcrumb" class="text-sm text-gray-500 mb-4">
+  <ol class="flex items-center space-x-2">
+    {items.map((item, index) => (
+      <li class="flex items-center">
+        {index > 0 && <span class="mx-2">/</span>}
+        {index === items.length - 1 ? (
+          <span class="text-[#A89CFF] font-medium">{item.name}</span>
+        ) : (
+          <a href={item.url} class="hover:text-[#A89CFF] transition-colors">
+            {item.name}
+          </a>
+        )}
+      </li>
+    ))}
+  </ol>
+</nav>
