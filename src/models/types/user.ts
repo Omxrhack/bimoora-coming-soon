@@ -30,4 +30,4 @@ export interface AuthResponse {
 }
 
 // Tipos para providers de OAuth
-export type OAuthProvider = 'google' | 'github' | 'apple';
+export type OAuthProvider = 'google' | 'github';

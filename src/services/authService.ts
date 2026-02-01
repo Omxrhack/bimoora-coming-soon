@@ -123,7 +123,7 @@ export const authService = {
   },
 
   /**
-   * Iniciar sesión con proveedor OAuth (Google, GitHub, Apple)
+   * Iniciar sesión con proveedor OAuth (Google, GitHub)
    */
   async loginWithOAuth(provider: OAuthProvider): Promise<AuthResponse> {
     try {
