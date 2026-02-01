@@ -466,7 +466,7 @@ export default function CreateSpaceWizard({ onBack }: CreateSpaceWizardProps) {
                     </div>
 
                     <div className="text-xs text-[#9CA3AF] bg-[#F1F5F9] inline-block px-4 py-2 rounded-full">
-                        ℹ️ Mantén esta ventana abierta hasta que se unan.
+                        Mantén esta ventana abierta hasta que se unan.
                     </div>
                 </div>
             </div>
