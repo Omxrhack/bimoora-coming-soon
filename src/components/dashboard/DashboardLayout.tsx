@@ -111,11 +111,7 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                     <div className="absolute inset-0 rounded-full border-4 border-[#E8D4F8] opacity-30"></div>
                     <div className="absolute inset-0 rounded-full border-4 border-t-[#A89CFF] animate-spin"></div>
                     <div className="absolute inset-0 flex items-center justify-center">
-                        <img
-                            src={bimooraLogo.src}
-                            alt="Bimoora"
-                            className="w-10 h-10 object-contain animate-pulse"
-                        />
+                        
                     </div>
                 </div>
                 <h2 className="text-[#1E1B4B] font-serif text-xl font-medium animate-pulse">Cargando tu espacio...</h2>
@@ -146,13 +142,9 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
                     <div className="flex items-center gap-4 mb-12 pl-2">
                         <div className="relative group">
                             <div className="absolute inset-0 bg-[#A89CFF] blur-md opacity-20 group-hover:opacity-40 transition-opacity"></div>
-                            <img
-                                src={bimooraLogo.src}
-                                alt="Bimoora Logo"
-                                className="w-10 h-10 object-contain relative"
-                            />
+                            
                         </div>
-                        <span className="text-2xl font-serif font-bold text-[#1E1B4B] tracking-tight">
+                        <span className="text-2xl font-bold text-[#1E1B4B] tracking-tight">
                             Bimoora
                         </span>
                     </div>

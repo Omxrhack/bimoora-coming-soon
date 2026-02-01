@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useEffect, useState } from "react"
-import { useToast } from "@/components/ui/CustomToast"
+import { ToastProvider, useToast } from "@/components/ui/CustomToast"
 import { GlassCard } from "@/components/ui/GlassCard"
 import { supabase } from "@/lib/supabase"
 import { getUserCoupleSpaces } from "@/services/coupleSpaceService"
@@ -10,7 +10,7 @@ import { Edit2 } from "lucide-react"
 
 interface FlameCounterProps { }
 
-export default function FlameCounter({}: FlameCounterProps) {
+function FlameCounterContent() {
     const { showToast } = useToast()
     const [timeElapsed, setTimeElapsed] = useState({ years: 0, months: 0, days: 0, totalDays: 0 })
     const [loading, setLoading] = useState(true)
@@ -89,15 +89,17 @@ export default function FlameCounter({}: FlameCounterProps) {
     }, [startDate])
 
     if (loading) return (
-        <div className="flex justify-center p-8 sm:p-12">
-            <div className="w-8 h-8 rounded-full border-2 border-[#A89CFF] border-t-transparent animate-spin" />
+        <div className="flex justify-center items-center w-full min-h-[300px] sm:min-h-[400px]">
+            <div className="w-10 h-10 rounded-full border-3 border-[#A89CFF] border-t-transparent animate-spin" />
         </div>
     )
 
     if (!startDate) return (
-        <GlassCard className="p-4 sm:p-6 relative overflow-hidden group">
-            <p className="text-center text-gray-400 text-sm sm:text-base">No hay información de fecha disponible.</p>
-        </GlassCard>
+        <div className="flex justify-center items-center w-full min-h-[300px] sm:min-h-[400px]">
+            <GlassCard className="p-6 sm:p-8 relative overflow-hidden group text-center">
+                <p className="text-gray-400 text-sm sm:text-base">No hay información de fecha disponible.</p>
+            </GlassCard>
+        </div>
     )
 
     //  FIX: Use the same safe parser here too
@@ -110,7 +112,7 @@ export default function FlameCounter({}: FlameCounterProps) {
     return (
         <div className="flex flex-col w-full justify-center items-center py-4 sm:py-8 animate-fade-in-up">
             {/* Header Info */}
-            <div className="text-center items-center mb-6 sm:mb-8 relative z-10">
+            <div className="text-center justify-items-center items-center mb-6 sm:mb-8 relative z-10">
                 <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#1E1B4B] mb-1 sm:mb-2 tracking-tight">
                     Nuestra Historia
                 </h2>
@@ -193,5 +195,13 @@ export default function FlameCounter({}: FlameCounterProps) {
         }
       `}</style>
         </div>
+    )
+}
+
+export default function FlameCounter({}: FlameCounterProps) {
+    return (
+        <ToastProvider>
+            <FlameCounterContent />
+        </ToastProvider>
     )
 }
