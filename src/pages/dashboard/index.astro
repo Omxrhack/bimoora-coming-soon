@@ -1,0 +1,128 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import DashboardLayout from "../../components/dashboard/DashboardLayout";
+import PrivateRoute from "../../components/auth/PrivateRoute";
+import { ToastProvider } from "../../components/ui/CustomToast";
+import FlameCounter from "../../components/space/FlameCounter";
+import { Calendar, Plus, Image as ImageIcon } from "lucide-react";
+---
+
+<Layout title="Dashboard - Bimoora">
+    <PrivateRoute client:load redirectTo="/">
+        <DashboardLayout client:load activeItem="overview">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Main Metrics Column -->
+                <div class="md:col-span-2 space-y-6">
+                    <!-- Flame Counter (Hero) -->
+                    <div
+                        class="animate-fade-in-up"
+                        style="animation-delay: 0.1s;"
+                    >
+                        <!-- We pass client:only because it fetches data internally or we can pass props -->
+                        <!-- For now, let's assume FlameCounter handles its own checking or we wrap it logic -->
+                        <FlameCounter client:only="react" />
+                    </div>
+
+                    <!-- Quick Actions / Recent -->
+                    <div
+                        class="grid grid-cols-2 gap-4 animate-fade-in-up"
+                        style="animation-delay: 0.2s;"
+                    >
+                        <button
+                            class="bg-white p-6 rounded-2xl shadow-sm border border-[#E8D4F8]/50 hover:shadow-md hover:scale-[1.02] transition-all flex flex-col items-center justify-center gap-3 group"
+                        >
+                            <div
+                                class="w-12 h-12 rounded-xl bg-[#FDFBFF] border border-[#E8D4F8] flex items-center justify-center group-hover:bg-[#E8D4F8]/30 transition-colors"
+                            >
+                                <ImageIcon className="w-6 h-6 text-[#A89CFF]" />
+                            </div>
+                            <span class="font-medium text-[#1E1B4B]"
+                                >Nueva Foto</span
+                            >
+                        </button>
+                        <button
+                            class="bg-white p-6 rounded-2xl shadow-sm border border-[#E8D4F8]/50 hover:shadow-md hover:scale-[1.02] transition-all flex flex-col items-center justify-center gap-3 group"
+                        >
+                            <div
+                                class="w-12 h-12 rounded-xl bg-[#FDFBFF] border border-[#E8D4F8] flex items-center justify-center group-hover:bg-[#E8D4F8]/30 transition-colors"
+                            >
+                                <Plus className="w-6 h-6 text-[#A89CFF]" />
+                            </div>
+                            <span class="font-medium text-[#1E1B4B]"
+                                >Nueva Nota</span
+                            >
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Sidebar Column -->
+                <div class="space-y-6 md:sticky md:top-6 h-fit">
+                    <!-- Upcoming Events (Mockup for now, will replace with real later) -->
+                    <div
+                        class="bg-white/80 backdrop-blur-md rounded-2xl p-6 shadow-sm border border-[#E8D4F8]/50 animate-fade-in-up"
+                        style="animation-delay: 0.3s;"
+                    >
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-[#1E1B4B]">
+                                Próximamente
+                            </h3>
+                            <button
+                                class="text-xs text-[#A89CFF] font-medium hover:text-[#9384E6]"
+                                >Ver todo</button
+                            >
+                        </div>
+
+                        <div class="space-y-4">
+                            <div
+                                class="flex items-center gap-3 p-3 rounded-xl bg-[#FDFBFF] border border-[#F3E8FF]"
+                            >
+                                <div
+                                    class="w-10 h-10 rounded-lg bg-[#E8D4F8]/30 flex flex-col items-center justify-center text-[#A89CFF]"
+                                >
+                                    <span
+                                        class="text-[10px] font-bold uppercase"
+                                        >FEB</span
+                                    >
+                                    <span class="text-sm font-bold">14</span>
+                                </div>
+                                <div>
+                                    <p
+                                        class="font-medium text-[#1E1B4B] text-sm"
+                                    >
+                                        San Valentín
+                                    </p>
+                                    <p class="text-xs text-[#6B7280]">
+                                        Todo el día
+                                    </p>
+                                </div>
+                            </div>
+                            <div
+                                class="flex items-center gap-3 p-3 rounded-xl bg-[#FDFBFF] border border-[#F3E8FF]"
+                            >
+                                <div
+                                    class="w-10 h-10 rounded-lg bg-[#FFC8DD]/30 flex flex-col items-center justify-center text-[#FF8FAB]"
+                                >
+                                    <span
+                                        class="text-[10px] font-bold uppercase"
+                                        >MAR</span
+                                    >
+                                    <span class="text-sm font-bold">25</span>
+                                </div>
+                                <div>
+                                    <p
+                                        class="font-medium text-[#1E1B4B] text-sm"
+                                    >
+                                        Aniversario Mes 5
+                                    </p>
+                                    <p class="text-xs text-[#6B7280]">
+                                        Cena especial
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </DashboardLayout>
+    </PrivateRoute>
+</Layout>

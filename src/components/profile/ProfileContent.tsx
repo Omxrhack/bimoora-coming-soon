@@ -7,27 +7,48 @@ import { useAuth } from "@/hooks/useAuth"
 import { ToastProvider, useToast } from "@/components/ui/CustomToast"
 import CoupleSpaces from "@/components/profile/CoupleSpaces"
 
-function ProfileContentInner() {
+interface ProfileContentProps {
+  isEmbedded?: boolean
+}
+
+function ProfileContentInner({ isEmbedded = false }: ProfileContentProps) {
   const { user, isLoading, logout } = useAuth()
   const { showToast } = useToast()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [isEditingName, setIsEditingName] = useState(false)
+  const [username, setUsername] = useState<string | null>(null)
   const [editedName, setEditedName] = useState('')
   const [isSavingName, setIsSavingName] = useState(false)
 
-  // Redirigir si no hay usuario autenticado
+  // Redirigir si no hay usuario autenticado (only if not embedded, or keep safe)
   useEffect(() => {
     if (!isLoading && !user) {
-      window.location.href = '/auth/acceder'
+      window.location.href = '/'
     }
   }, [isLoading, user])
+
+  // Fetch profile username
+  useEffect(() => {
+    const fetchProfileData = async () => {
+      if (user) {
+        try {
+          const { getProfile } = await import('@/services/authService')
+          const { success, profile } = await getProfile()
+          if (success && profile) {
+            setUsername(profile.username)
+          }
+        } catch (error) {
+          console.error("Error fetching profile:", error)
+        }
+      }
+    }
+    fetchProfileData()
+  }, [user])
 
   const handleLogout = async () => {
     setIsLoggingOut(true)
     const response = await logout()
     if (response.success) {
-      // No mostrar toast, el estado isLoggingOut ya muestra el loading
-      // Redirigir directamente
       window.location.href = '/'
     } else {
       showToast('error', 'Error', response.error || 'No se pudo cerrar sesión')
@@ -36,7 +57,7 @@ function ProfileContentInner() {
   }
 
   const handleEditName = () => {
-    setEditedName(user?.full_name || '')
+    setEditedName(username || user?.full_name || '')
     setIsEditingName(true)
   }
 
@@ -58,34 +79,41 @@ function ProfileContentInner() {
       return
     }
 
-    if (trimmedName.length > 100) {
-      showToast('error', 'Error', 'El nombre es demasiado largo')
+    if (trimmedName.length > 20) {
+      showToast('error', 'Error', 'El nombre es demasiado largo (máx 20)')
       return
     }
 
     setIsSavingName(true)
 
     try {
-      const { updateUserProfile } = await import('@/services/authService')
-      const response = await updateUserProfile({ full_name: trimmedName })
+      const { updateProfile } = await import('@/services/authService')
+      // Update username in profiles table
+      const response = await updateProfile({ username: trimmedName })
 
       if (response.success) {
-        // Mantener el loading activo y recargar directamente
-        // No quitamos setIsSavingName(false) para que siga mostrando el loading
-        await new Promise(resolve => setTimeout(resolve, 500))
-        window.location.reload()
+        setUsername(trimmedName) // Update local state
+        setIsEditingName(false)
+        showToast('success', 'Éxito', 'Nombre actualizado correctamente')
       } else {
         showToast('error', 'Error', response.error || 'No se pudo actualizar el nombre')
-        setIsSavingName(false)
       }
     } catch (error) {
       showToast('error', 'Error', 'Ocurrió un error inesperado')
+    } finally {
       setIsSavingName(false)
     }
   }
 
   // Mostrar loading mientras se verifica la autenticación
   if (isLoading) {
+    if (isEmbedded) {
+      return (
+        <div className="flex justify-center p-12">
+          <div className="w-8 h-8 rounded-full border-2 border-[#A89CFF] border-t-transparent animate-spin" />
+        </div>
+      )
+    }
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FDFBFF]">
         <div className="flex flex-col items-center gap-4">
@@ -99,11 +127,10 @@ function ProfileContentInner() {
   // Mostrar loading mientras se guarda el perfil
   if (isSavingName) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FDFBFF]">
+      <div className={`flex items-center justify-center ${!isEmbedded && 'min-h-screen bg-[#FDFBFF]'}`}>
         <div className="flex flex-col items-center gap-4">
           <div className="w-16 h-16 border-4 border-[#A89CFF] border-t-transparent rounded-full animate-spin" />
           <p className="text-[#1E1B4B] font-semibold text-lg">Actualizando perfil...</p>
-          <p className="text-[#6B7280] text-sm">Un momento por favor</p>
         </div>
       </div>
     )
@@ -112,20 +139,17 @@ function ProfileContentInner() {
   // Mostrar loading mientras se cierra sesión
   if (isLoggingOut) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FDFBFF]">
+      <div className={`flex items-center justify-center ${!isEmbedded && 'min-h-screen bg-[#FDFBFF]'}`}>
         <div className="flex flex-col items-center gap-4">
           <div className="w-16 h-16 border-4 border-[#A89CFF] border-t-transparent rounded-full animate-spin" />
           <p className="text-[#1E1B4B] font-semibold text-lg">Cerrando sesión...</p>
-          <p className="text-[#6B7280] text-sm">Hasta pronto</p>
         </div>
       </div>
     )
   }
 
   // No mostrar nada si no hay usuario (se está redirigiendo)
-  if (!user) {
-    return null
-  }
+  if (!user) return null
 
   const formatDate = (dateString: string | undefined) => {
     if (!dateString) return 'No disponible'
@@ -136,32 +160,41 @@ function ProfileContentInner() {
     })
   }
 
-  return (
-    <div className="min-h-screen flex relative overflow-hidden">
-      {/* Background gradient orbs */}
-      <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-[#E8D4F8]/30 rounded-full blur-3xl -translate-y-1/2 animate-pulse" style={{ animationDuration: '4s' }} />
-      <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-[#A89CFF]/20 rounded-full blur-3xl translate-y-1/2 animate-pulse" style={{ animationDuration: '4s', animationDelay: '1s' }} />
-      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-[#FFC8DD]/15 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '4s', animationDelay: '2s' }} />
+  const containerClass = isEmbedded
+    ? "w-full"
+    : "min-h-screen flex relative overflow-hidden"
 
-      {/* Decorative particles */}
-      <div className="absolute top-20 right-20 w-2 h-2 bg-[#A89CFF]/40 rounded-full animate-pulse" style={{ animationDuration: '2s' }} />
-      <div className="absolute top-40 left-20 w-1.5 h-1.5 bg-[#FF8FAB]/40 rounded-full animate-pulse" style={{ animationDuration: '2s', animationDelay: '0.5s' }} />
-      <div className="absolute bottom-40 right-32 w-2 h-2 bg-[#E8D4F8]/50 rounded-full animate-pulse" style={{ animationDuration: '2s', animationDelay: '1s' }} />
-      <div className="absolute bottom-20 left-32 w-1.5 h-1.5 bg-[#8EC5FC]/40 rounded-full animate-pulse" style={{ animationDuration: '2s', animationDelay: '1.5s' }} />
+  return (
+    <div className={containerClass}>
+      {/* Background gradient orbs - Hide if embedded */}
+      {!isEmbedded && (
+        <>
+          <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-[#E8D4F8]/30 rounded-full blur-3xl -translate-y-1/2 animate-pulse" style={{ animationDuration: '4s' }} />
+          <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-[#A89CFF]/20 rounded-full blur-3xl translate-y-1/2 animate-pulse" style={{ animationDuration: '4s', animationDelay: '1s' }} />
+          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-[#FFC8DD]/15 rounded-full blur-3xl animate-pulse" style={{ animationDuration: '4s', animationDelay: '2s' }} />
+          {/* Decorative particles */}
+          <div className="absolute top-20 right-20 w-2 h-2 bg-[#A89CFF]/40 rounded-full animate-pulse" style={{ animationDuration: '2s' }} />
+          <div className="absolute top-40 left-20 w-1.5 h-1.5 bg-[#FF8FAB]/40 rounded-full animate-pulse" style={{ animationDuration: '2s', animationDelay: '0.5s' }} />
+          <div className="absolute bottom-40 right-32 w-2 h-2 bg-[#E8D4F8]/50 rounded-full animate-pulse" style={{ animationDuration: '2s', animationDelay: '1s' }} />
+          <div className="absolute bottom-20 left-32 w-1.5 h-1.5 bg-[#8EC5FC]/40 rounded-full animate-pulse" style={{ animationDuration: '2s', animationDelay: '1.5s' }} />
+        </>
+      )}
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col px-6 py-8 lg:px-8 bg-[#FDFBFF]/80 backdrop-blur-sm relative z-10 transition-colors duration-300">
-        <div className="w-full max-w-2xl mx-auto">
-          {/* Header with back link */}
-          <div className="flex items-center justify-between mb-8">
-            <a
-              href="/"
-              className="inline-flex items-center gap-2 text-sm text-[#6B7280] hover:text-[#A89CFF] transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Volver al inicio
-            </a>
-          </div>
+      <div className={isEmbedded ? "w-full" : "flex-1 flex flex-col px-6 py-8 lg:px-8 bg-[#FDFBFF]/80 backdrop-blur-sm relative z-10 transition-colors duration-300"}>
+        <div className={isEmbedded ? "w-full" : "w-full max-w-2xl mx-auto"}>
+          {/* Header with back link - Hide if embedded */}
+          {!isEmbedded && (
+            <div className="flex items-center justify-between mb-8">
+              <a
+                href="/"
+                className="inline-flex items-center gap-2 text-sm text-[#6B7280] hover:text-[#A89CFF] transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Volver al inicio
+              </a>
+            </div>
+          )}
 
           {/* Profile Card */}
           <div className="bg-white rounded-3xl shadow-xl shadow-[#A89CFF]/10 border border-[#E8D4F8]/30 overflow-hidden transition-colors duration-300">
@@ -192,7 +225,7 @@ function ProfileContentInner() {
                   <div className="flex items-start justify-between">
                     <div>
                       <h1 className="text-2xl font-bold text-[#1E1B4B] mb-1 transition-colors">
-                        {user.full_name || 'Usuario de Bimoora'}
+                        {username || user.full_name || 'Usuario de Bimoora'}
                       </h1>
                       <p className="text-[#6B7280] text-sm transition-colors">
                         Miembro de Bimoora
@@ -212,13 +245,13 @@ function ProfileContentInner() {
                   <div className="space-y-3">
                     <div>
                       <label className="block text-sm font-medium text-[#1E1B4B] mb-2">
-                        Nombre completo
+                        Nombre de usuario
                       </label>
                       <input
                         type="text"
                         value={editedName}
                         onChange={(e) => setEditedName(e.target.value)}
-                        placeholder="Tu nombre completo"
+                        placeholder="Tu nombre de usuario"
                         className="w-full px-4 py-3 rounded-xl border-2 border-[#E8D4F8] bg-white text-[#1E1B4B] placeholder:text-[#9CA3AF] focus:outline-none focus:ring-2 focus:ring-[#A89CFF]/50 focus:border-[#A89CFF] transition-all"
                         autoFocus
                       />
@@ -296,6 +329,10 @@ function ProfileContentInner() {
           </div>
 
           {/* Couple Spaces */}
+          {/* Only show if not embedded (optional, or maybe required in dashboard?) 
+               User asked to move profile functionalities. 
+               Space management IS a profile functionality, but dashboard implies *being* in a space.
+               I'll keep it for now. */}
           <div className="mt-8">
             <CoupleSpaces />
           </div>
@@ -305,10 +342,10 @@ function ProfileContentInner() {
   )
 }
 
-export default function ProfileContent() {
+export default function ProfileContent(props: ProfileContentProps) {
   return (
     <ToastProvider>
-      <ProfileContentInner />
+      <ProfileContentInner {...props} />
     </ToastProvider>
   )
 }

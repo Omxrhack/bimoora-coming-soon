@@ -51,10 +51,10 @@ const toastStyles: Record<ToastType, { bg: string; border: string; icon: string;
     iconBg: 'bg-amber-100',
   },
   info: {
-    bg: 'bg-[#A89CFF]/10',
-    border: 'border-[#A89CFF]/30',
+    bg: 'bg-white',
+    border: 'border-[#A89CFF]',
     icon: 'text-[#A89CFF]',
-    iconBg: 'bg-[#A89CFF]/20',
+    iconBg: 'bg-[#F3E8FF]',
   },
 };
 

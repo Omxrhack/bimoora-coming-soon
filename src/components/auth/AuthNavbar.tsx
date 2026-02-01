@@ -74,16 +74,16 @@ export default function AuthNavbar({ className = "" }: AuthNavbarProps) {
     return (
       <div className={`flex items-center gap-3 ${className}`}>
         <a
-          href="/perfil"
-          className="flex items-center gap-2 px-3 py-2 md:px-4 md:py-2.5 text-sm md:text-base font-medium text-white bg-gradient-to-r from-[#A89CFF] to-[#E8D4F8] rounded-xl shadow-lg shadow-[#A89CFF]/25 hover:opacity-90 hover:scale-105 transition-all"
+          href="/dashboard"
+          className="flex items-center gap-3 pl-2 pr-4 py-1.5 text-sm md:text-base font-medium text-[#1E1B4B] bg-white border border-gray-100 rounded-full shadow-sm hover:shadow-md hover:border-[#A89CFF]/30 transition-all group"
         >
-          <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
-            <User className="w-4 h-4 text-white" />
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#A89CFF] to-[#7C66DC] flex items-center justify-center text-white text-xs font-bold shadow-inner">
+            {user.full_name?.charAt(0).toUpperCase() || <User className="w-4 h-4" />}
           </div>
-          <span className="hidden sm:inline">
+          <span className="hidden sm:inline font-semibold tracking-tight text-[#1E1B4B]">
             {user.full_name?.split(' ')[0] || 'Mi Perfil'}
           </span>
-          <span className="sm:hidden">Perfil</span>
+          <span className="sm:hidden font-semibold">Perfil</span>
         </a>
       </div>
     )
@@ -91,18 +91,13 @@ export default function AuthNavbar({ className = "" }: AuthNavbarProps) {
 
   // Si no está autenticado, mostrar botones de login/registro
   return (
-    <div className={`flex items-center gap-2 md:gap-3 ${className}`}>
-      <a
-        href="/auth/acceder"
-        className="px-3 py-2 md:px-4 md:py-2 text-sm md:text-base font-medium text-[#1E1B4B] hover:text-[#A89CFF] transition-colors"
-      >
-        Iniciar sesión
-      </a>
+    <div className={`flex items-center gap-3 md:gap-4 ${className}`}>
+
       <a
         href="/auth/crear-cuenta"
-        className="px-4 py-2 md:px-5 md:py-2.5 text-sm md:text-base font-medium text-white bg-gradient-to-r from-[#A89CFF] to-[#E8D4F8] rounded-xl shadow-lg shadow-[#A89CFF]/25 hover:opacity-90 hover:scale-105 transition-all"
+        className="px-6 py-2.5 text-sm md:text-base font-semibold text-white bg-[#1E1B4B] rounded-full shadow-lg shadow-[#1E1B4B]/20 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300"
       >
-        Registrarse
+        Empezar gratis
       </a>
     </div>
   )

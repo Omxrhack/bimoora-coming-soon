@@ -1,0 +1,21 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import DashboardLayout from "../../components/dashboard/DashboardLayout";
+import ProfileContent from "../../components/profile/ProfileContent";
+
+// Check auth server-side or via client script (DashboardLayout handles it too)
+---
+
+<Layout title="Perfil - Bimoora">
+    <DashboardLayout client:idle activeItem="settings">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-3xl font-bold text-[#1E1B4B] mb-6 font-serif">
+                Mi Perfil
+            </h1>
+            {
+                /* Pass verifyAuth=false since DashboardLayout does it, and isEmbedded=true */
+            }
+            <ProfileContent client:load isEmbedded={true} />
+        </div>
+    </DashboardLayout>
+</Layout>

@@ -21,7 +21,7 @@ interface VerifyCodeProps {
 
 export default function VerifyCode({
   email: emailProp,
-  redirectTo = '/perfil'
+  redirectTo = '/dashboard'
 }: VerifyCodeProps) {
   // ========================================================================
   // ESTADO

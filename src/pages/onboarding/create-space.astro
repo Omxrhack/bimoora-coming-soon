@@ -6,8 +6,6 @@ import OnboardingContainer from "../../components/onboarding/OnboardingContainer
 
 <Layout title="Crear Espacio - Bimoora">
     <div class="min-h-screen bg-[#FDFBFF]">
-        <PrivateRoute client:load>
-            <OnboardingContainer client:only="react" />
-        </PrivateRoute>
+        <OnboardingContainer client:only="react" />
     </div>
 </Layout>

@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { ClientRouter } from "astro:transitions";
 
 // Components
 import Navbar from "../components/landing/Navbar";
@@ -38,6 +39,29 @@ const structuredData = {
 	},
 };
 ---
+
+<script>
+	import { supabase } from "../lib/supabase";
+
+	async function checkAuth() {
+		const {
+			data: { session },
+		} = await supabase.auth.getSession();
+		if (session) {
+			window.location.href = "/dashboard";
+		}
+	}
+
+	// Check on load
+	checkAuth();
+
+	// Listen for auth changes (optional but good for consistency)
+	supabase.auth.onAuthStateChange((event, session) => {
+		if (session) {
+			window.location.href = "/dashboard";
+		}
+	});
+</script>
 
 <html lang="es">
 	<head>
@@ -126,6 +150,7 @@ const structuredData = {
 			type="application/ld+json"
 			set:html={JSON.stringify(structuredData)}
 		/>
+		<ClientRouter />
 	</head>
 	<body class="transition-colors duration-300">
 		<!-- Navbar -->

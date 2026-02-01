@@ -39,6 +39,16 @@ export default function RequestCode({
   // PERSISTENCIA DE COOLDOWN
   // ========================================================================
   useEffect(() => {
+    // Check if user is already logged in
+    const checkSession = async () => {
+      const { getSession } = await import('@/services/authOtp');
+      const { session } = await getSession();
+      if (session) {
+        window.location.href = '/dashboard';
+      }
+    };
+    checkSession();
+
     // Al montar, recuperar cooldown si existe y es válido
     const savedCooldown = sessionStorage.getItem('req_otp_cooldown');
     const savedTime = sessionStorage.getItem('req_otp_cooldown_timestamp');
