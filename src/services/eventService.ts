@@ -301,6 +301,14 @@ export async function generateAnniversaryEvents(
         const monthsDiff = (now.getFullYear() - startDate.getFullYear()) * 12 + 
                           (now.getMonth() - startDate.getMonth())
 
+        // Helper function to create date string preserving the day (avoiding timezone issues)
+        const createDateString = (date: Date): string => {
+            const year = date.getFullYear()
+            const month = String(date.getMonth() + 1).padStart(2, '0')
+            const day = String(date.getDate()).padStart(2, '0')
+            return `${year}-${month}-${day}T12:00:00.000Z` // Use noon UTC to avoid day shifts
+        }
+
         // Generate monthly anniversaries for first 12 months
         for (let i = 1; i <= 12; i++) {
             const anniversaryDate = new Date(startDate)
@@ -312,7 +320,7 @@ export async function generateAnniversaryEvents(
                     couple_id: coupleId,
                     title: `Aniversario ${i} ${i === 1 ? 'Mes' : 'Meses'}`,
                     description: `¡${i} ${i === 1 ? 'mes' : 'meses'} juntos! 🎉`,
-                    starts_at: anniversaryDate.toISOString(),
+                    starts_at: createDateString(anniversaryDate),
                     all_day: true,
                     event_type: 'anniversary'
                 })
@@ -329,7 +337,7 @@ export async function generateAnniversaryEvents(
                     couple_id: coupleId,
                     title: `Aniversario ${year} ${year === 1 ? 'Año' : 'Años'}`,
                     description: `¡${year} ${year === 1 ? 'año' : 'años'} de amor! 💕`,
-                    starts_at: anniversaryDate.toISOString(),
+                    starts_at: createDateString(anniversaryDate),
                     all_day: true,
                     event_type: 'anniversary'
                 })
@@ -344,7 +352,7 @@ export async function generateAnniversaryEvents(
                     couple_id: coupleId,
                     title: 'San Valentín',
                     description: 'Día del amor y la amistad 💝',
-                    starts_at: valentineDate.toISOString(),
+                    starts_at: createDateString(valentineDate),
                     all_day: true,
                     event_type: 'valentine'
                 })

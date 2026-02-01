@@ -25,6 +25,46 @@ interface DayInfo {
     events?: CalendarEvent[]
 }
 
+/**
+ * Helper function to get date string in YYYY-MM-DD format from a local Date
+ * Avoids timezone issues by using local date components
+ */
+const getLocalDateString = (date: Date): string => {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+}
+
+/**
+ * Helper function to extract date part from ISO string (from DB)
+ * The DB stores dates with T12:00:00.000Z to avoid day shifts
+ */
+const getDateFromISO = (isoString: string): string => {
+    // If it's already just a date string, return it
+    if (isoString.length === 10) return isoString
+    // Extract just the date part (YYYY-MM-DD)
+    return isoString.split('T')[0]
+}
+
+/**
+ * Helper function to parse a date string into a local Date object
+ * Handles "YYYY-MM-DD" format correctly without timezone issues
+ */
+const parseDateString = (dateStr: string): Date => {
+    const cleanDate = dateStr.split('T')[0]
+    const [year, month, day] = cleanDate.split('-').map(Number)
+    return new Date(year, month - 1, day) // month is 0-indexed
+}
+
+/**
+ * Helper to get day number from date string without timezone conversion
+ */
+const getDayFromDateString = (dateStr: string): number => {
+    const cleanDate = dateStr.split('T')[0]
+    return parseInt(cleanDate.split('-')[2], 10)
+}
+
 // Componente de confetti animado
 const ConfettiEffect = () => {
     const [particles, setParticles] = useState<Array<{id: number, x: number, emoji: string, delay: number}>>([])
@@ -99,7 +139,8 @@ const AnniversaryModal: React.FC<AnniversaryModalProps> = ({
     )
 
     const monthsTogether = useMemo(() => {
-        const start = new Date(relationshipStartDate)
+        // Parse relationship start date correctly to avoid timezone issues
+        const start = parseDateString(relationshipStartDate)
         const current = new Date(date)
         return (current.getFullYear() - start.getFullYear()) * 12 + (current.getMonth() - start.getMonth())
     }, [date, relationshipStartDate])
@@ -236,8 +277,8 @@ const DayDetailsModal: React.FC<DayDetailsModalProps> = ({
     }
 
     const dayEvents = events.filter(e => {
-        const eventDate = new Date(e.starts_at).toISOString().split('T')[0]
-        return eventDate === date.toISOString().split('T')[0]
+        const eventDate = getDateFromISO(e.starts_at)
+        return eventDate === getLocalDateString(date)
     })
 
     return createPortal(
@@ -432,7 +473,8 @@ export default function CoupleCalendar({ fullPage = false }: Props) {
 
     const checkIsAnniversary = (date: Date): boolean => {
         if (!relationshipStartDate) return false
-        return isMonthlyAnniversary(date, new Date(relationshipStartDate))
+        // Pass the string directly to avoid timezone conversion issues
+        return isMonthlyAnniversary(date, relationshipStartDate)
     }
 
     const calendarGrid = useMemo(() => {
@@ -455,11 +497,11 @@ export default function CoupleCalendar({ fullPage = false }: Props) {
         
         for (let day = 1; day <= totalDays; day++) {
             const date = new Date(year, month, day)
-            const dateStr = date.toISOString().split('T')[0]
+            const dateStr = getLocalDateString(date)
             
             const isSpecialDay = calendarData?.special_days.some(sd => sd.day_date === dateStr) || false
-            const hasEvents = calendarData?.events.some(e => new Date(e.starts_at).toISOString().split('T')[0] === dateStr) || false
-            const dayEvents = calendarData?.events.filter(e => new Date(e.starts_at).toISOString().split('T')[0] === dateStr)
+            const hasEvents = calendarData?.events.some(e => getDateFromISO(e.starts_at) === dateStr) || false
+            const dayEvents = calendarData?.events.filter(e => getDateFromISO(e.starts_at) === dateStr)
             
             days.push({
                 date, isCurrentMonth: true, isToday: date.getTime() === today.getTime(),
@@ -699,7 +741,7 @@ export default function CoupleCalendar({ fullPage = false }: Props) {
                     </div>
                     <div className="flex items-center gap-2">
                         <span className="text-base">🔥</span>
-                        <span>Día especial</span>
+                        <span>Sexo</span>
                     </div>
                     <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 bg-blue-500 rounded-full shadow-sm shadow-blue-300" />
