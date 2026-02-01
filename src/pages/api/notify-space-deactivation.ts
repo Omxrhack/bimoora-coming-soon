@@ -46,128 +46,145 @@ export const POST: APIRoute = async ({ request }) => {
         const { error: emailError } = await resend.emails.send({
             from: 'Bimoora <notificaciones@suport.bimoora.com>',
             to: [partnerEmail],
-            subject: ` Aviso: ${deactivatorName || 'Tu pareja'} está desactivando el espacio "${spaceName || 'de pareja'}"`,
+            subject: `${deactivatorName || 'Tu pareja'} desactivo el espacio "${spaceName || 'de pareja'}"`,
             html: `<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Notificación Bimoora</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
-
-<body style="margin:0; padding:0; background-color:#F7F5FF; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
-  <table role="presentation" style="width:100%; border-collapse:collapse; background-color:#F7F5FF;">
+<body style="margin:0; padding:0; background-color:#FFFFFF; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FFFFFF; padding:48px 20px;">
     <tr>
-      <td align="center" style="padding:40px 20px;">
-        <table role="presentation" style="width:100%; max-width:560px; border-collapse:collapse;">
-          
-          <!-- Header / Brand -->
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
+
+          <!-- Header -->
           <tr>
-            <td align="center" style="padding-bottom:20px;">
-              <div style="font-size:28px; font-weight:800; letter-spacing:0.2px; color:#6D5BD0;">
-                Bimoora
-              </div>
-              <div style="margin-top:6px; font-size:13px; color:#6B7280;">
-                Acompañamiento emocional y comunicación consciente
-              </div>
+            <td style="padding-bottom:32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td>
+                    <span style="font-size:24px; font-weight:700; color:#1F2937; letter-spacing:-0.5px;">bimoora</span>
+                  </td>
+                  <td align="right">
+                    <span style="display:inline-block; padding:6px 12px; background:#F3F4F6; border-radius:6px; font-size:11px; font-weight:600; color:#6B7280; text-transform:uppercase; letter-spacing:0.5px;">Notificacion</span>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
 
           <!-- Main Card -->
           <tr>
-            <td style="background-color:#FFFFFF; border:1px solid #E9E5FF; border-radius:20px; padding:34px 28px; box-shadow:0 10px 30px rgba(109, 91, 208, 0.10);">
-              
-              <!-- Top tag -->
-              <div style="display:inline-block; padding:8px 12px; border-radius:999px; background-color:#F2F0FF; border:1px solid #E9E5FF; color:#4C3FB2; font-size:12px; font-weight:700;">
-                Notificación importante
-              </div>
-
-              <h1 style="margin:18px 0 10px 0; font-size:22px; line-height:1.25; color:#111827;">
-                Hola ${partnerName || 'querido/a'}
-              </h1>
-
-              <p style="margin:0 0 18px 0; font-size:15px; line-height:1.7; color:#374151;">
-                Te avisamos que <strong style="color:#6D5BD0;">${deactivatorName || 'tu pareja'}</strong> desactivó el espacio
-                <strong style="color:#111827;">"${spaceName || 'de pareja'}"</strong> en Bimoora.
-              </p>
-
-              <!-- Neutral info panel -->
-              <table role="presentation" style="width:100%; border-collapse:collapse; margin:0 0 18px 0;">
+            <td>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF; border-radius:16px; border:1px solid #E5E7EB; overflow:hidden;">
+                
+                <!-- Card Header -->
                 <tr>
-                  <td style="background:#FBFAFF; border:1px solid #EEEAFE; border-radius:16px; padding:16px 16px;">
-                    <p style="margin:0; font-size:14px; line-height:1.65; color:#4B5563;">
-                      <strong style="color:#111827;">¿Qué significa esto?</strong><br />
-                      El espacio quedará marcado como <strong style="color:#6D5BD0;">inactivo</strong>.
-                      Los recuerdos y datos no se eliminarán, pero el espacio ya no estará disponible para uso activo.
+                  <td style="padding:32px 32px 24px 32px; border-bottom:1px solid #F3F4F6;">
+                    <p style="margin:0 0 8px 0; font-size:13px; color:#6B7280; font-weight:500;">
+                      Espacio desactivado
+                    </p>
+                    <h1 style="margin:0; font-size:22px; font-weight:700; color:#111827; line-height:1.3;">
+                      ${deactivatorName || 'Tu pareja'} desactivo el espacio
+                    </h1>
+                  </td>
+                </tr>
+
+                <!-- Card Body -->
+                <tr>
+                  <td style="padding:24px 32px;">
+                    <p style="margin:0 0 20px 0; font-size:15px; color:#374151; line-height:1.6;">
+                      Hola <strong>${partnerName || 'querido/a'}</strong>,
+                    </p>
+                    <p style="margin:0 0 24px 0; font-size:15px; color:#374151; line-height:1.6;">
+                      Te avisamos que <strong>${deactivatorName || 'tu pareja'}</strong> desactivo el espacio <strong>"${spaceName || 'de pareja'}"</strong> en Bimoora.
+                    </p>
+
+                    <!-- Info Box -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F9FAFB; border-radius:12px; margin-bottom:24px;">
+                      <tr>
+                        <td style="padding:20px;">
+                          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                            <tr>
+                              <td style="padding-bottom:12px;">
+                                <span style="font-size:12px; color:#6B7280;">Espacio</span>
+                                <p style="margin:4px 0 0 0; font-size:14px; font-weight:600; color:#111827;">${spaceName || 'de pareja'}</p>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style="padding-bottom:12px;">
+                                <span style="font-size:12px; color:#6B7280;">Desactivado por</span>
+                                <p style="margin:4px 0 0 0; font-size:14px; font-weight:600; color:#111827;">${deactivatorName || 'Tu pareja'}</p>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>
+                                <span style="font-size:12px; color:#6B7280;">Estado</span>
+                                <p style="margin:4px 0 0 0; font-size:14px; font-weight:600; color:#111827;">Inactivo</p>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <p style="margin:0 0 24px 0; font-size:14px; color:#374151; line-height:1.6;">
+                      El espacio quedara marcado como inactivo. Los recuerdos y datos no se eliminaran, pero el espacio ya no estara disponible para uso activo.
+                    </p>
+
+                    <!-- CTA Button -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td>
+                          <a href="https://bimoora.com/dashboard" 
+                             style="display:inline-block; background:#111827; color:#FFFFFF; text-decoration:none; padding:14px 28px; border-radius:10px; font-weight:600; font-size:14px;">
+                            Ir a Bimoora
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+
+                <!-- Card Footer -->
+                <tr>
+                  <td style="padding:20px 32px; background:#F9FAFB; border-top:1px solid #F3F4F6;">
+                    <p style="margin:0; font-size:13px; color:#6B7280; line-height:1.5;">
+                      Si tienes preguntas o crees que esto fue un error, puedes comunicarte con tu pareja.
                     </p>
                   </td>
                 </tr>
+
               </table>
-
-              <!-- Emotional support section -->
-              <table role="presentation" style="width:100%; border-collapse:collapse; margin:0 0 16px 0;">
-                <tr>
-                  <td style="border-left:4px solid #6D5BD0; padding:8px 0 8px 14px;">
-                    <p style="margin:0 0 10px 0; font-size:14px; line-height:1.7; color:#374151;">
-                      Si esto te movió emocionalmente, puede ayudar hacer una pausa breve y nombrar lo que estás sintiendo.
-                      No tienes que resolverlo todo ahora.
-                    </p>
-                    <p style="margin:0; font-size:14px; line-height:1.7; color:#374151;">
-                      Aquí tienes algunas preguntas para acompañarte con calma:
-                    </p>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Questions list (no emojis) -->
-              <ul style="margin:0 0 18px 18px; padding:0; color:#374151; font-size:14px; line-height:1.8;">
-                <li style="margin:0 0 6px 0;">¿Qué es lo primero que pensaste al leer este mensaje?</li>
-                <li style="margin:0 0 6px 0;">¿Qué emoción está más presente ahora mismo (tristeza, enojo, alivio, confusión, miedo, otra)?</li>
-                <li style="margin:0 0 6px 0;">¿Qué parte de esta situación te duele o te preocupa más?</li>
-                <li style="margin:0 0 6px 0;">¿Qué significado le estás dando a la desactivación del espacio?</li>
-                <li style="margin:0 0 6px 0;">¿Qué te gustaría que tu pareja entendiera sobre cómo te sientes?</li>
-                <li style="margin:0 0 6px 0;">¿Qué necesitas hoy: claridad, contención, conversación, tiempo, límites, apoyo?</li>
-                <li style="margin:0 0 6px 0;">Si pudieras pedir una cosa concreta, ¿cuál sería?</li>
-                <li style="margin:0;">¿Qué acción pequeña y cuidadosa contigo mismo/a puedes hacer en las próximas 2 horas?</li>
-              </ul>
-
-              <!-- Optional next step -->
-              <table role="presentation" style="width:100%; border-collapse:collapse; margin:0 0 18px 0;">
-                <tr>
-                  <td style="background:#F9FAFB; border:1px solid #EEF2F7; border-radius:16px; padding:14px 16px;">
-                    <p style="margin:0; font-size:13px; line-height:1.65; color:#4B5563;">
-                      <strong style="color:#111827;">Siguiente paso sugerido:</strong>
-                      si lo sientes apropiado, intenta iniciar una conversación breve con tu pareja usando una frase clara como
-                      “Me gustaría entender qué te llevó a tomar esta decisión y compartirte cómo me está afectando”.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Support note -->
-              <p style="margin:0; font-size:13px; line-height:1.7; color:#6B7280;">
-                Si tienes preguntas o crees que esto fue un error, puedes comunicarte con tu pareja o con nuestro equipo de soporte.
-              </p>
-
-              <!-- Divider -->
-              <div style="height:1px; background:#EFEAFE; margin:22px 0;"></div>
-
-              <p style="margin:0; font-size:12px; line-height:1.6; color:#9CA3AF;">
-                Nota: Bimoora ofrece acompañamiento y herramientas de comunicación. Si sientes que estás en riesgo o necesitas ayuda inmediata,
-                busca apoyo profesional o servicios de emergencia en tu localidad.
-              </p>
             </td>
           </tr>
 
           <!-- Footer -->
           <tr>
-            <td style="padding-top:18px; text-align:center;">
-              <p style="margin:0 0 6px 0; font-size:12px; color:#9CA3AF;">
-                Este es un mensaje automático de notificación.
+            <td style="padding:32px 0 0 0; text-align:center;">
+              <p style="margin:0 0 8px 0; font-size:12px; color:#9CA3AF;">
+                Este es un mensaje automatico de Bimoora.
               </p>
-              <p style="margin:0; font-size:12px; color:#9CA3AF;">
-                © 2026 Bimoora. Todos los derechos reservados.
+              <p style="margin:0 0 16px 0; font-size:12px; color:#9CA3AF;">
+                2025 Bimoora. Todos los derechos reservados.
               </p>
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+                <tr>
+                  <td style="padding:0 8px;">
+                    <a href="https://bimoora.com" style="font-size:12px; color:#6B7280; text-decoration:none;">Inicio</a>
+                  </td>
+                  <td style="color:#D1D5DB;">|</td>
+                  <td style="padding:0 8px;">
+                    <a href="https://bimoora.com/help" style="font-size:12px; color:#6B7280; text-decoration:none;">Ayuda</a>
+                  </td>
+                  <td style="color:#D1D5DB;">|</td>
+                  <td style="padding:0 8px;">
+                    <a href="https://bimoora.com/privacy" style="font-size:12px; color:#6B7280; text-decoration:none;">Privacidad</a>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
 
@@ -177,7 +194,6 @@ export const POST: APIRoute = async ({ request }) => {
   </table>
 </body>
 </html>
-
             `
         });
 

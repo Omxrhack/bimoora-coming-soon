@@ -11,7 +11,7 @@ export interface QuickTouch {
     read_at?: string | null
     created_at: string
     sender?: {
-        display_name: string | null
+        username: string | null
         avatar_url: string | null
     }
 }
@@ -143,7 +143,7 @@ export async function getRecentTouches(coupleId: string, limit = 20, forceRefres
             read_at: t.read_at,
             created_at: t.created_at,
             sender: {
-                display_name: t.sender_display_name,
+                username: t.sender_username,
                 avatar_url: t.sender_avatar_url
             }
         })) as QuickTouch[]
@@ -197,7 +197,7 @@ export async function getLastReceivedTouch(coupleId: string): Promise<{
             read_at: t.read_at,
             created_at: t.created_at,
             sender: {
-                display_name: t.sender_display_name,
+                username: t.sender_username,
                 avatar_url: t.sender_avatar_url
             }
         }

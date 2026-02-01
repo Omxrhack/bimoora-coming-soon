@@ -162,7 +162,7 @@ export function NotificationsPanel({
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center justify-between gap-2">
                                                 <p className="font-semibold text-[#2D2A5F] truncate">
-                                                    {touch.sender?.display_name || 'Tu pareja'}
+                                                    {touch.sender?.username || 'Tu pareja'}
                                                 </p>
                                                 <span className="flex-shrink-0 flex items-center gap-1 text-xs text-gray-400">
                                                     <Clock className="w-3 h-3" />

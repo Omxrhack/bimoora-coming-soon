@@ -61,7 +61,7 @@ RETURNS TABLE (
     payload TEXT,
     read_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ,
-    sender_display_name TEXT,
+    sender_username TEXT,
     sender_avatar_url TEXT
 )
 LANGUAGE plpgsql
@@ -97,7 +97,7 @@ BEGIN
         qt.payload,
         qt.read_at,
         qt.created_at,
-        p.display_name AS sender_display_name,
+        p.username AS sender_username,
         p.avatar_url AS sender_avatar_url
     FROM quick_touches qt
     LEFT JOIN profiles p ON p.id = qt.sender_id
@@ -117,7 +117,7 @@ RETURNS TABLE (
     payload TEXT,
     read_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ,
-    sender_display_name TEXT,
+    sender_username TEXT,
     sender_avatar_url TEXT
 )
 LANGUAGE plpgsql
@@ -152,7 +152,7 @@ BEGIN
         qt.payload,
         qt.read_at,
         qt.created_at,
-        p.display_name AS sender_display_name,
+        p.username AS sender_username,
         p.avatar_url AS sender_avatar_url
     FROM quick_touches qt
     LEFT JOIN profiles p ON p.id = qt.sender_id

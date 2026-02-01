@@ -9,6 +9,7 @@ import {
     type CalendarData,
     type CalendarEvent
 } from "@/services/calendarService"
+import { createEvent } from "@/services/eventService"
 
 interface Props {
     fullPage?: boolean
@@ -522,24 +523,22 @@ export default function CoupleCalendar({ fullPage = false }: Props) {
         try {
             const dateStr = selectedDay.date.toISOString().split('T')[0]
             
-            // Insertar evento directamente en la tabla events
-            const { error } = await supabase
-                .from('events')
-                .insert({
-                    couple_id: spaceId,
-                    title,
-                    description: description || null,
-                    starts_at: `${dateStr}T12:00:00`,
-                    all_day: true
-                })
+            // Usar el servicio para crear el evento (usa RPC y envía notificación)
+            const result = await createEvent({
+                couple_id: spaceId,
+                title,
+                description: description || null,
+                starts_at: `${dateStr}T12:00:00`,
+                all_day: true
+            })
             
-            if (error) throw error
+            if (!result.success) throw new Error(result.error)
             
             // Recargar datos del calendario
             const year = currentDate.getFullYear()
             const month = currentDate.getMonth() + 1
-            const result = await getCalendarData(spaceId, year, month)
-            if (result.success && result.data) setCalendarData(result.data)
+            const calendarResult = await getCalendarData(spaceId, year, month)
+            if (calendarResult.success && calendarResult.data) setCalendarData(calendarResult.data)
             
             // Actualizar día seleccionado
             setSelectedDay(prev => prev ? { ...prev, hasEvents: true } : null)

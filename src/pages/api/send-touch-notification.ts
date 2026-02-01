@@ -210,7 +210,7 @@ export const POST: APIRoute = async ({ request }) => {
         // Obtener info del sender
         const { data: senderProfile } = await supabaseAdmin
             .from('profiles')
-            .select('display_name')
+            .select('username')
             .eq('id', sender_id)
             .single()
 
@@ -233,7 +233,7 @@ export const POST: APIRoute = async ({ request }) => {
         // Obtener info del partner desde profiles
         const { data: partnerProfile } = await supabaseAdmin
             .from('profiles')
-            .select('display_name')
+            .select('username')
             .eq('id', partnerId)
             .single()
 
@@ -257,8 +257,8 @@ export const POST: APIRoute = async ({ request }) => {
             .eq('id', couple_id)
             .single()
 
-        const senderName = senderProfile?.display_name || 'Tu pareja'
-        const recipientName = partnerProfile?.display_name || 'Hola'
+        const senderName = senderProfile?.username || 'Tu pareja'
+        const recipientName = partnerProfile?.username || 'Hola'
         const spaceTitle = spaceData?.title
 
         // Enviar email
