@@ -63,9 +63,10 @@ export function CreateEventModal({ isOpen, onClose, onSubmit, initialDate }: Cre
 
         setIsSubmitting(true)
         try {
+            // Use noon UTC to avoid timezone day shifts
             await onSubmit({
                 ...formData,
-                starts_at: new Date(formData.starts_at + 'T00:00:00').toISOString()
+                starts_at: `${formData.starts_at}T12:00:00.000Z`
             })
             onClose()
             // Reset form

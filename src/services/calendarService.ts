@@ -145,14 +145,25 @@ export async function unmarkSpecialDay(
 
 /**
  * Check if a date is a monthly anniversary
+ * Handles timezone issues by parsing dates correctly
  */
 export function isMonthlyAnniversary(
     date: Date,
-    relationshipStartDate: Date | null
+    relationshipStartDate: Date | string | null
 ): boolean {
     if (!relationshipStartDate) return false
     
-    const startDay = relationshipStartDate.getDate()
+    // Get the day from the relationship start date
+    // If it's a string like "2024-01-15", extract the day directly to avoid timezone issues
+    let startDay: number
+    if (typeof relationshipStartDate === 'string') {
+        // Parse the day from the string directly (YYYY-MM-DD format)
+        const parts = relationshipStartDate.split('T')[0].split('-')
+        startDay = parseInt(parts[2], 10)
+    } else {
+        startDay = relationshipStartDate.getDate()
+    }
+    
     const checkDay = date.getDate()
     
     // Same day of month = monthly anniversary
