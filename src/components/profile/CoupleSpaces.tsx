@@ -3,9 +3,17 @@
 import React, { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Heart, Plus, Copy, Check, Users, UserPlus, LogOut as LeaveIcon } from "lucide-react"
+import { Heart, Plus, Copy, Check, Users, UserPlus, LogOut as LeaveIcon, Power, PlayCircle } from "lucide-react"
 import { useToast } from "@/components/ui/CustomToast"
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import type { CoupleSpaceWithMembers } from "@/services/coupleSpaceService"
+
+// Tipo para el diálogo de confirmación
+type ConfirmDialogState = {
+    isOpen: boolean
+    type: 'deactivate' | 'reactivate' | 'leave' | null
+    space: CoupleSpaceWithMembers | null
+}
 
 export default function CoupleSpaces() {
     const { showToast } = useToast()
@@ -14,16 +22,33 @@ export default function CoupleSpaces() {
     const [isJoining, setIsJoining] = useState(false)
     const [joinCode, setJoinCode] = useState("")
     const [copiedCode, setCopiedCode] = useState<string | null>(null)
+    const [deactivatingSpaceId, setDeactivatingSpaceId] = useState<string | null>(null)
+    const [reactivatingSpaceId, setReactivatingSpaceId] = useState<string | null>(null)
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+    const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({
+        isOpen: false,
+        type: null,
+        space: null
+    })
 
     useEffect(() => {
         loadSpaces()
+        getCurrentUser()
     }, [])
+
+    const getCurrentUser = async () => {
+        const { supabase } = await import("@/lib/supabase")
+        const { data: { user } } = await supabase.auth.getUser()
+        if (user) {
+            setCurrentUserId(user.id)
+        }
+    }
 
     const loadSpaces = async () => {
         setIsLoading(true)
         try {
             const { getUserCoupleSpaces } = await import("@/services/coupleSpaceService")
-            const response = await getUserCoupleSpaces()
+            const response = await getUserCoupleSpaces(true) // Force refresh
 
             if (response.success && response.spaces) {
                 setSpaces(response.spaces)
@@ -84,9 +109,15 @@ export default function CoupleSpaces() {
     }
 
     const handleLeaveSpace = async (spaceId: string) => {
-        if (!confirm("¿Estás seguro de que quieres abandonar este espacio?")) {
-            return
+        const space = spaces.find(s => s.id === spaceId)
+        if (space) {
+            setConfirmDialog({ isOpen: true, type: 'leave', space })
         }
+    }
+
+    const confirmLeaveSpace = async () => {
+        if (!confirmDialog.space) return
+        const spaceId = confirmDialog.space.id
 
         try {
             const { leaveCoupleSpace } = await import("@/services/coupleSpaceService")
@@ -101,6 +132,143 @@ export default function CoupleSpaces() {
         } catch (error) {
             showToast("error", "Error", "Ocurrió un error inesperado")
         }
+    }
+
+    const handleDeactivateSpace = async (space: CoupleSpaceWithMembers) => {
+        setConfirmDialog({ isOpen: true, type: 'deactivate', space })
+    }
+
+    const confirmDeactivateSpace = async () => {
+        if (!confirmDialog.space) return
+        const space = confirmDialog.space
+
+        setDeactivatingSpaceId(space.id)
+
+        try {
+            const { deactivateCoupleSpace } = await import("@/services/coupleSpaceService")
+            const { getProfile } = await import("@/services/authService")
+            
+            const profileResult = await getProfile()
+            const currentUserName = profileResult.profile?.username || profileResult.profile?.display_name || "Tu pareja"
+
+            const response = await deactivateCoupleSpace(space.id, currentUserName)
+
+            if (response.success) {
+                showToast("success", "Espacio desactivado", "El espacio ha sido desactivado y se ha notificado a tu pareja")
+                await loadSpaces()
+            } else {
+                showToast("error", "Error", response.error || "No se pudo desactivar el espacio")
+            }
+        } catch (error) {
+            console.error("[CoupleSpaces] Error deactivating:", error)
+            showToast("error", "Error", "Ocurrió un error inesperado")
+        } finally {
+            setDeactivatingSpaceId(null)
+        }
+    }
+
+    const handleReactivateSpace = async (space: CoupleSpaceWithMembers) => {
+        setConfirmDialog({ isOpen: true, type: 'reactivate', space })
+    }
+
+    const confirmReactivateSpace = async () => {
+        if (!confirmDialog.space) return
+        const space = confirmDialog.space
+
+        setReactivatingSpaceId(space.id)
+
+        try {
+            const { reactivateCoupleSpace } = await import("@/services/coupleSpaceService")
+            const { getProfile } = await import("@/services/authService")
+            
+            const profileResult = await getProfile()
+            const currentUserName = profileResult.profile?.username || profileResult.profile?.display_name || "Tu pareja"
+
+            const response = await reactivateCoupleSpace(space.id, currentUserName)
+
+            if (response.success) {
+                showToast("success", "¡Espacio reactivado!", "El espacio está activo nuevamente y se ha notificado a tu pareja")
+                await loadSpaces()
+            } else {
+                showToast("error", "Error", response.error || "No se pudo reactivar el espacio")
+            }
+        } catch (error) {
+            console.error("[CoupleSpaces] Error reactivating:", error)
+            showToast("error", "Error", "Ocurrió un error inesperado")
+        } finally {
+            setReactivatingSpaceId(null)
+        }
+    }
+
+    const handleConfirmAction = () => {
+        switch (confirmDialog.type) {
+            case 'deactivate':
+                confirmDeactivateSpace()
+                break
+            case 'reactivate':
+                confirmReactivateSpace()
+                break
+            case 'leave':
+                confirmLeaveSpace()
+                break
+        }
+    }
+
+    const getDialogConfig = () => {
+        switch (confirmDialog.type) {
+            case 'deactivate':
+                return {
+                    title: '¿Desactivar espacio?',
+                    message: `Estás a punto de desactivar "${confirmDialog.space?.title || 'este espacio'}". Se enviará una notificación por correo a tu pareja avisándole de esta acción. Solo tu pareja podrá reactivarlo.`,
+                    confirmText: 'Sí, desactivar',
+                    cancelText: 'Cancelar',
+                    variant: 'warning' as const
+                }
+            case 'reactivate':
+                return {
+                    title: '¡Reactivar espacio!',
+                    message: `¿Quieres reactivar "${confirmDialog.space?.title || 'este espacio'}"? Se enviará una notificación por correo a tu pareja con esta buena noticia. 💜`,
+                    confirmText: 'Sí, reactivar',
+                    cancelText: 'Cancelar',
+                    variant: 'success' as const
+                }
+            case 'leave':
+                return {
+                    title: '¿Abandonar espacio?',
+                    message: `¿Estás seguro de que quieres abandonar "${confirmDialog.space?.title || 'este espacio'}"? Esta acción no se puede deshacer.`,
+                    confirmText: 'Sí, abandonar',
+                    cancelText: 'Cancelar',
+                    variant: 'danger' as const
+                }
+            default:
+                return {
+                    title: '',
+                    message: '',
+                    confirmText: 'Confirmar',
+                    cancelText: 'Cancelar',
+                    variant: 'info' as const
+                }
+        }
+    }
+
+    // Determina si el usuario actual puede reactivar un espacio
+    // Solo puede reactivar quien NO lo desactivó
+    const canReactivate = (space: CoupleSpaceWithMembers): boolean => {
+        console.log('[canReactivate] space.status:', space.status)
+        console.log('[canReactivate] space.deactivated_by:', space.deactivated_by)
+        console.log('[canReactivate] currentUserId:', currentUserId)
+        console.log('[canReactivate] comparison:', space.deactivated_by !== currentUserId)
+        
+        if (space.status !== 'paused') return false
+        if (!space.deactivated_by) return false
+        if (!currentUserId) return false
+        // Solo puede reactivar si NO fue quien lo desactivó
+        return space.deactivated_by !== currentUserId
+    }
+
+    // Determina si el usuario actual puede desactivar un espacio
+    const canDeactivate = (space: CoupleSpaceWithMembers): boolean => {
+        return space.status === 'active'
     }
 
     if (isLoading) {
@@ -205,18 +373,70 @@ export default function CoupleSpaces() {
                                             </span>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-1 sm:gap-2">
+                                        {/* Botón reactivar - solo si está pausado y NO fue quien desactivó */}
+                                        {canReactivate(space) && (
+                                            <Button
+                                                onClick={() => handleReactivateSpace(space)}
+                                                variant="ghost"
+                                                size="sm"
+                                                disabled={reactivatingSpaceId === space.id}
+                                                className="text-green-500 hover:text-green-600 hover:bg-green-50"
+                                                title="Reactivar espacio"
+                                            >
+                                                {reactivatingSpaceId === space.id ? (
+                                                    <div className="w-4 h-4 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
+                                                ) : (
+                                                    <PlayCircle className="w-4 h-4" />
+                                                )}
+                                            </Button>
+                                        )}
 
+                                        {/* Botón desactivar - solo si está activo */}
+                                        {canDeactivate(space) && (
+                                            <Button
+                                                onClick={() => handleDeactivateSpace(space)}
+                                                variant="ghost"
+                                                size="sm"
+                                                disabled={deactivatingSpaceId === space.id}
+                                                className="text-amber-500 hover:text-amber-600 hover:bg-amber-50"
+                                                title="Desactivar espacio"
+                                            >
+                                                {deactivatingSpaceId === space.id ? (
+                                                    <div className="w-4 h-4 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
+                                                ) : (
+                                                    <Power className="w-4 h-4" />
+                                                )}
+                                            </Button>
+                                        )}
+                                        
+                                        {/* Botón abandonar */}
                                         <Button
                                             onClick={() => handleLeaveSpace(space.id)}
                                             variant="ghost"
                                             size="sm"
                                             className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                                            title="Abandonar espacio"
                                         >
                                             <LeaveIcon className="w-4 h-4" />
                                         </Button>
                                     </div>
                                 </div>
+
+                                {/* Info adicional si está pausado */}
+                                {space.status === "paused" && (
+                                    <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-xl text-sm">
+                                        {canReactivate(space) ? (
+                                            <p className="text-yellow-800">
+                                                Tu pareja desactivó este espacio. <strong>Puedes reactivarlo</strong> si lo deseas.
+                                            </p>
+                                        ) : (
+                                            <p className="text-yellow-800">
+                                                Desactivaste este espacio. <strong>Solo tu pareja puede reactivarlo.</strong>
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
 
                                 {space.partner ? (
                                     <div className="flex items-center gap-3 p-3 bg-[#FDFBFF] rounded-xl">
@@ -259,6 +479,14 @@ export default function CoupleSpaces() {
                     </div>
                 )}
             </div>
+
+            {/* Diálogo de confirmación personalizado */}
+            <ConfirmDialog
+                isOpen={confirmDialog.isOpen}
+                onClose={() => setConfirmDialog({ isOpen: false, type: null, space: null })}
+                onConfirm={handleConfirmAction}
+                {...getDialogConfig()}
+            />
         </div>
     )
 }

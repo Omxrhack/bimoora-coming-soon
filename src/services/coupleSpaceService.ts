@@ -8,6 +8,7 @@ export type CoupleSpace = {
     created_at: string
     updated_at: string
     relationship_started_on?: string
+    deactivated_by?: string | null
 }
 
 export type CoupleMember = {
@@ -94,7 +95,8 @@ export async function getUserCoupleSpaces(forceRefresh = false): Promise<{
                 status: s.status,
                 created_at: s.created_at,
                 updated_at: s.updated_at,
-                relationship_started_on: s.relationship_started_on, // Attempt to get from RPC if available
+                relationship_started_on: s.relationship_started_on,
+                deactivated_by: s.deactivated_by,
                 members: members,
                 partner: partner
             };
@@ -369,6 +371,138 @@ export async function leaveCoupleSpace(spaceId: string): Promise<{
             .from('couple_spaces')
             .update({ status: 'closed' })
             .eq('id', spaceId)
+
+        return { success: true }
+    } catch (error) {
+        console.error('[CoupleSpace] Unexpected error:', error)
+        return { success: false, error: 'Error inesperado' }
+    }
+}
+
+/**
+ * Desactiva un espacio de pareja (lo marca como 'paused')
+ * Usa RPC para bypass RLS y obtener el email del partner
+ * Envía una notificación por email al partner antes de desactivar
+ */
+export async function deactivateCoupleSpace(
+    spaceId: string,
+    deactivatorName: string
+): Promise<{
+    success: boolean
+    error?: string
+}> {
+    try {
+        const { data: { user } } = await supabase.auth.getUser()
+
+        if (!user) {
+            return { success: false, error: 'No autenticado' }
+        }
+
+        // Usar RPC para desactivar y obtener datos del partner
+        const { data: result, error: rpcError } = await supabase
+            .rpc('deactivate_couple_space', {
+                p_space_id: spaceId
+            })
+
+        if (rpcError) {
+            console.error('[CoupleSpace] RPC Error deactivating space:', rpcError)
+            return { success: false, error: rpcError.message }
+        }
+
+        // Si hay partner email, enviar notificación
+        if (result?.partner_email) {
+            try {
+                const response = await fetch('/api/notify-space-deactivation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        partnerEmail: result.partner_email,
+                        partnerName: result.partner_name,
+                        spaceName: result.space_title || "Espacio de pareja",
+                        deactivatorName
+                    })
+                })
+
+                if (!response.ok) {
+                    console.warn('[CoupleSpace] Warning: Could not send notification email')
+                }
+            } catch (emailError) {
+                console.warn('[CoupleSpace] Warning: Email notification failed:', emailError)
+                // Continuamos aunque el email falle (el espacio ya está desactivado)
+            }
+        }
+
+        // Invalidar caché
+        spacesCache = null
+
+        return { success: true }
+    } catch (error) {
+        console.error('[CoupleSpace] Unexpected error:', error)
+        return { success: false, error: 'Error inesperado' }
+    }
+}
+
+/**
+ * Reactiva un espacio de pareja (lo marca como 'active')
+ * Solo puede reactivar quien NO lo desactivó
+ * Usa RPC para bypass RLS y obtener el email del partner
+ * Envía una notificación por email al partner
+ */
+export async function reactivateCoupleSpace(
+    spaceId: string,
+    reactivatorName: string
+): Promise<{
+    success: boolean
+    error?: string
+}> {
+    try {
+        const { data: { user } } = await supabase.auth.getUser()
+
+        if (!user) {
+            return { success: false, error: 'No autenticado' }
+        }
+
+        // Usar RPC para reactivar y obtener datos del partner
+        const { data: result, error: rpcError } = await supabase
+            .rpc('reactivate_couple_space', {
+                p_space_id: spaceId
+            })
+
+        if (rpcError) {
+            console.error('[CoupleSpace] RPC Error reactivating space:', rpcError)
+            
+            // Mensaje más amigable si no puede reactivar
+            if (rpcError.message.includes('Only the other member')) {
+                return { success: false, error: 'Solo tu pareja (quien desactivó el espacio) puede ver esta opción. Tú eres quien puede reactivarlo.' }
+            }
+            
+            return { success: false, error: rpcError.message }
+        }
+
+        // Si hay partner email, enviar notificación
+        if (result?.partner_email) {
+            try {
+                const response = await fetch('/api/notify-space-reactivation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        partnerEmail: result.partner_email,
+                        partnerName: result.partner_name,
+                        spaceName: result.space_title || "Espacio de pareja",
+                        reactivatorName
+                    })
+                })
+
+                if (!response.ok) {
+                    console.warn('[CoupleSpace] Warning: Could not send reactivation notification email')
+                }
+            } catch (emailError) {
+                console.warn('[CoupleSpace] Warning: Reactivation email notification failed:', emailError)
+            }
+        }
+
+        // Invalidar caché
+        spacesCache = null
 
         return { success: true }
     } catch (error) {

@@ -21,6 +21,7 @@ BEGIN
       'created_at', s.created_at,
       'updated_at', s.updated_at,
       'created_by', s.created_by,
+      'deactivated_by', s.deactivated_by,
       'my_role', m.role,
       'members', (
         SELECT json_agg(
@@ -28,6 +29,7 @@ BEGIN
             'user_id', mem.user_id,
             'role', mem.role,
             'display_name', p.display_name,
+            'username', p.username,
             'avatar_url', p.avatar_url
           )
         )

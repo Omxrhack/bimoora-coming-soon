@@ -355,7 +355,7 @@ export default function CreateSpaceWizard({ onBack }: CreateSpaceWizardProps) {
                         <div className="space-y-2 group">
                             <label className="text-sm font-semibold text-[#1E1B4B] group-focus-within:text-[#A89CFF] transition-colors">Nombre del Espacio</label>
                             <Input
-                                placeholder="Ej: Nuestro Nido 🏰"
+                                placeholder="Ej: Nuestro rincon especial"
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
                                 className="bg-[#F8FAFC] border-transparent focus:border-[#A89CFF] focus:bg-white h-14 text-lg rounded-xl transition-all shadow-inner"
@@ -400,7 +400,7 @@ export default function CreateSpaceWizard({ onBack }: CreateSpaceWizardProps) {
                                 onClick={handleSkip}
                                 className="w-full mt-4 py-2 text-sm text-[#9CA3AF] hover:text-[#A89CFF] transition-colors font-medium"
                             >
-                                Saltar al Dashboard (Configurar más tarde)
+                                Saltar al Dashboard
                             </button>
                         </div>
                     </div>
@@ -506,7 +506,7 @@ export default function CreateSpaceWizard({ onBack }: CreateSpaceWizardProps) {
                         onClick={() => window.location.href = '/dashboard'}
                         className="w-full h-16 bg-gradient-to-r from-[#FF4D6D] to-[#FF1744] hover:opacity-95 text-white font-bold text-xl rounded-2xl shadow-xl shadow-[#FF4D6D]/30 transition-all hover:scale-105 active:scale-95"
                     >
-                        Ir a Nuestro Espacio 🚀
+                        Ir a Nuestro Espacio 
                     </Button>
                 </div>
             </div>
