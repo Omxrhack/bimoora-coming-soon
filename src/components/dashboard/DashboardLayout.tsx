@@ -157,7 +157,7 @@ function DashboardLayoutContent({ children, activeItem = "overview" }: Dashboard
 
                             const comingSoonHref: Record<string, string> = {
                                 memories: "/espacio/recuerdos",
-                                calendar: "/espacio/calendario",
+                                calendar: "/dashboard/calendar",
                             }
 
                             return (

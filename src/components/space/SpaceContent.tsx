@@ -1,20 +1,55 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useCallback, useRef } from "react"
 import FlameCounter from "./FlameCounter"
 import BottomNav from "./BottomNav"
 import SpaceLayout from "./SpaceLayout"
 import SpaceHero from "./SpaceHero"
 import QuickActions from "./QuickActions"
 import UpcomingEvents from "./UpcomingEvents"
+import { TouchNotification } from "./TouchNotification"
 import { useToast, ToastProvider } from "@/components/ui/CustomToast"
 import { getUserCoupleSpaces, type CoupleSpaceWithMembers } from "@/services/coupleSpaceService"
+import { getLastReceivedTouch, markTouchesAsRead, getUnreadTouchCount, sendQuickTouch, type QuickTouch } from "@/services/quickTouchService"
+import { supabase } from "@/lib/supabase"
 
 function SpaceContentInner() {
     const { showToast } = useToast()
     const [activeTab, setActiveTab] = useState("home")
     const [spaceData, setSpaceData] = useState<CoupleSpaceWithMembers | null>(null)
     const [isLoading, setIsLoading] = useState(true)
+    const [incomingTouch, setIncomingTouch] = useState<QuickTouch | null>(null)
+    const [unreadTouchCount, setUnreadTouchCount] = useState(0)
+    const lastTouchIdRef = useRef<string | null>(null)
+    const pollIntervalRef = useRef<NodeJS.Timeout | null>(null)
+
+    // Check for new touches and update count
+    const checkForNewTouches = useCallback(async (coupleId: string) => {
+        try {
+            // Get unread count
+            const { success: countSuccess, count } = await getUnreadTouchCount(coupleId)
+            if (countSuccess) {
+                setUnreadTouchCount(count)
+            }
+
+            // Get last received touch
+            const { success, touch } = await getLastReceivedTouch(coupleId)
+            
+            if (success && touch && touch.id !== lastTouchIdRef.current) {
+                // New touch received!
+                lastTouchIdRef.current = touch.id
+                
+                // Only show notification if touch is recent (within last 30 seconds)
+                const touchTime = new Date(touch.created_at).getTime()
+                const now = Date.now()
+                if (now - touchTime < 30000) {
+                    setIncomingTouch(touch)
+                }
+            }
+        } catch (error) {
+            console.error('Error checking for touches:', error)
+        }
+    }, [])
 
     useEffect(() => {
         const loadSpaceData = async () => {
@@ -28,6 +63,14 @@ function SpaceContentInner() {
                     
                     const space = spaces.find(s => s.id === urlId) || spaces[0]
                     setSpaceData(space)
+                    
+                    // Start polling for new touches every 10 seconds
+                    pollIntervalRef.current = setInterval(() => {
+                        checkForNewTouches(space.id)
+                    }, 10000)
+                    
+                    // Initial check
+                    checkForNewTouches(space.id)
                 }
             } catch (error) {
                 console.error("Error loading space:", error)
@@ -38,7 +81,14 @@ function SpaceContentInner() {
         }
 
         loadSpaceData()
-    }, [])
+        
+        // Cleanup polling on unmount
+        return () => {
+            if (pollIntervalRef.current) {
+                clearInterval(pollIntervalRef.current)
+            }
+        }
+    }, [checkForNewTouches])
 
     const handleTabChange = (tab: string) => {
         if (tab === "gallery") {
@@ -74,6 +124,10 @@ function SpaceContentInner() {
                 title={spaceData?.title || "Nuestra Historia"} 
                 startDate={spaceData?.relationship_started_on || spaceData?.created_at}
                 members={spaceData?.members || []}
+                unreadTouchCount={unreadTouchCount}
+                onNotificationClick={() => {
+                    showToast('info', 'Notificaciones', `Tienes ${unreadTouchCount} toque${unreadTouchCount !== 1 ? 's' : ''} sin leer`)
+                }}
             />
 
             {/* Scrollable Content Area */}
@@ -95,6 +149,38 @@ function SpaceContentInner() {
 
             {/* Bottom Navigation */}
             <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />
+            
+            {/* Incoming Touch Notification */}
+            {incomingTouch && (
+                <TouchNotification
+                    touch={incomingTouch}
+                    onClose={() => {
+                        setIncomingTouch(null)
+                        // Mark as read when dismissed
+                        if (spaceData?.id) {
+                            markTouchesAsRead(spaceData.id)
+                            // Update unread count
+                            setUnreadTouchCount(prev => Math.max(0, prev - 1))
+                        }
+                    }}
+                    onRespond={async (emoji) => {
+                        if (spaceData?.id) {
+                            // Send response emoji back
+                            const { success } = await sendQuickTouch({
+                                couple_id: spaceData.id,
+                                touch_type: 'emoji',
+                                payload: emoji
+                            })
+                            if (success) {
+                                showToast('success', '¡Enviado!', `Respondiste con ${emoji}`)
+                            }
+                            // Mark the touch as read
+                            markTouchesAsRead(spaceData.id)
+                            setUnreadTouchCount(prev => Math.max(0, prev - 1))
+                        }
+                    }}
+                />
+            )}
         </SpaceLayout>
     )
 }

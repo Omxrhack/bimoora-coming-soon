@@ -120,16 +120,10 @@ function UpcomingEventsContent() {
         <div className="px-4 py-4">
             <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-[#2D2A5F]">
-                    📅 Próximos Momentos
+                    Próximos Momentos
                 </h3>
                 <div className="flex items-center gap-2">
-                    <button 
-                        onClick={() => setIsModalOpen(true)}
-                        className="flex items-center gap-1 text-sm text-[#A89CFF] hover:text-[#7B6FD4] transition-colors bg-[#A89CFF]/10 px-3 py-1.5 rounded-full"
-                    >
-                        <Plus className="w-4 h-4" />
-                        Nuevo
-                    </button>
+                  
                     <button 
                         onClick={handleViewAll}
                         className="flex items-center gap-1 text-sm text-[#A89CFF] hover:text-[#7B6FD4] transition-colors"

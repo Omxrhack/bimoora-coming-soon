@@ -1,4 +1,5 @@
 import React, { useState, useEffect, createContext, useContext, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { X, CheckCircle, AlertCircle, AlertTriangle, Info } from 'lucide-react';
 
 // Tipos de toast
@@ -158,12 +159,20 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <ToastContext.Provider value={{ toasts, showToast, hideToast }}>
       {children}
 
-      {/* Container de toasts */}
-      <div className="fixed top-4 right-4 z-[9999] flex flex-col gap-3">
-        {toasts.map((toast) => (
-          <ToastItem key={toast.id} toast={toast} onClose={hideToast} />
-        ))}
-      </div>
+      {/* Container de toasts - usando portal para asegurar posición correcta */}
+      {typeof window !== 'undefined' && createPortal(
+        <div 
+          className="fixed top-4 right-4 z-[9999] flex flex-col gap-3 pointer-events-none"
+          style={{ position: 'fixed', top: '1rem', right: '1rem' }}
+        >
+          {toasts.map((toast) => (
+            <div key={toast.id} className="pointer-events-auto">
+              <ToastItem toast={toast} onClose={hideToast} />
+            </div>
+          ))}
+        </div>,
+        document.body
+      )}
     </ToastContext.Provider>
   );
 };

@@ -1,6 +1,6 @@
 "use client"
 import React from 'react'
-import { Heart, Sparkles, ArrowLeft, Settings } from 'lucide-react'
+import { Heart, Sparkles, ArrowLeft, Settings, Bell } from 'lucide-react'
 
 interface Member {
     user_id: string
@@ -16,9 +16,11 @@ interface SpaceHeroProps {
     title: string
     startDate?: string
     members?: Member[]
+    unreadTouchCount?: number
+    onNotificationClick?: () => void
 }
 
-export default function SpaceHero({ title, startDate, members = [] }: SpaceHeroProps) {
+export default function SpaceHero({ title, startDate, members = [], unreadTouchCount = 0, onNotificationClick }: SpaceHeroProps) {
     const formatDate = (dateStr?: string) => {
         if (!dateStr) return null
         const date = new Date(dateStr)
@@ -66,12 +68,27 @@ export default function SpaceHero({ title, startDate, members = [] }: SpaceHeroP
                 >
                     <ArrowLeft className="w-5 h-5" />
                 </a>
-                <button 
-                    onClick={() => window.location.href = '/dashboard/profile'}
-                    className="w-10 h-10 rounded-xl bg-white/60 hover:bg-white/80 backdrop-blur-sm flex items-center justify-center transition-all border border-white/60 text-[#2D2A5F]/60"
-                >
-                    <Settings className="w-5 h-5" />
-                </button>
+                <div className="flex items-center gap-2">
+                    {/* Notification Bell */}
+                    <button 
+                        onClick={onNotificationClick}
+                        className="relative w-10 h-10 rounded-xl bg-white/60 hover:bg-white/80 backdrop-blur-sm flex items-center justify-center transition-all border border-white/60 text-[#2D2A5F]/60"
+                    >
+                        <Bell className="w-5 h-5" />
+                        {unreadTouchCount > 0 && (
+                            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold text-white bg-gradient-to-r from-[#FF6B9D] to-[#E4A0B7] rounded-full shadow-lg animate-pulse">
+                                {unreadTouchCount > 9 ? '9+' : unreadTouchCount}
+                            </span>
+                        )}
+                    </button>
+                    {/* Settings */}
+                    <button 
+                        onClick={() => window.location.href = '/dashboard/profile'}
+                        className="w-10 h-10 rounded-xl bg-white/60 hover:bg-white/80 backdrop-blur-sm flex items-center justify-center transition-all border border-white/60 text-[#2D2A5F]/60"
+                    >
+                        <Settings className="w-5 h-5" />
+                    </button>
+                </div>
             </div>
 
             <div className="relative px-4 py-6 sm:py-8">

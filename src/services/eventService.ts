@@ -43,7 +43,7 @@ let eventsCache: { data: CoupleEvent[], timestamp: number, coupleId: string } | 
 const CACHE_DURATION = 60000 // 1 minute
 
 /**
- * Get events for a couple space
+ * Get events for a couple space using RPC
  */
 export async function getCoupleEvents(coupleId: string, forceRefresh = false): Promise<{
     success: boolean
@@ -62,18 +62,17 @@ export async function getCoupleEvents(coupleId: string, forceRefresh = false): P
             return { success: false, error: 'No autenticado' }
         }
 
-        const { data, error } = await supabase
-            .from('events')
-            .select('*')
-            .eq('couple_id', coupleId)
-            .order('starts_at', { ascending: true })
+        // Use RPC to avoid RLS recursion
+        const { data, error } = await supabase.rpc('get_couple_events_secure', {
+            p_couple_id: coupleId
+        })
 
         if (error) {
             console.error('[EventService] Error fetching events:', error)
             return { success: false, error: error.message }
         }
 
-        const events = data as CoupleEvent[]
+        const events = (data || []) as CoupleEvent[]
         
         // Update cache
         eventsCache = { data: events, timestamp: Date.now(), coupleId }
@@ -86,7 +85,7 @@ export async function getCoupleEvents(coupleId: string, forceRefresh = false): P
 }
 
 /**
- * Get upcoming events (future events only)
+ * Get upcoming events (future events only) using RPC
  */
 export async function getUpcomingEvents(coupleId: string, limit = 5): Promise<{
     success: boolean
@@ -99,22 +98,18 @@ export async function getUpcomingEvents(coupleId: string, limit = 5): Promise<{
             return { success: false, error: 'No autenticado' }
         }
 
-        const now = new Date().toISOString()
-
-        const { data, error } = await supabase
-            .from('events')
-            .select('*')
-            .eq('couple_id', coupleId)
-            .gte('starts_at', now)
-            .order('starts_at', { ascending: true })
-            .limit(limit)
+        // Use RPC to avoid RLS recursion
+        const { data, error } = await supabase.rpc('get_upcoming_events_secure', {
+            p_couple_id: coupleId,
+            p_limit: limit
+        })
 
         if (error) {
             console.error('[EventService] Error fetching upcoming events:', error)
             return { success: false, error: error.message }
         }
 
-        return { success: true, events: data as CoupleEvent[] }
+        return { success: true, events: (data || []) as CoupleEvent[] }
     } catch (error) {
         console.error('[EventService] Unexpected error:', error)
         return { success: false, error: 'Error inesperado' }
@@ -122,7 +117,35 @@ export async function getUpcomingEvents(coupleId: string, limit = 5): Promise<{
 }
 
 /**
- * Create a new event
+ * Send email notification to partner about new event
+ */
+async function sendEventNotification(notificationData: {
+    partner_email: string
+    partner_name: string
+    creator_name: string
+    space_title: string
+    event_title: string
+    event_date: string
+    event_description: string | null
+}): Promise<void> {
+    try {
+        const response = await fetch('/api/send-event-notification', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(notificationData)
+        })
+        
+        if (!response.ok) {
+            console.warn('[EventService] Failed to send notification email')
+        }
+    } catch (error) {
+        // Don't fail the event creation if notification fails
+        console.warn('[EventService] Error sending notification:', error)
+    }
+}
+
+/**
+ * Create a new event using RPC to avoid RLS recursion
  */
 export async function createEvent(input: CreateEventInput): Promise<{
     success: boolean
@@ -135,30 +158,46 @@ export async function createEvent(input: CreateEventInput): Promise<{
             return { success: false, error: 'No autenticado' }
         }
 
-        const { data, error } = await supabase
-            .from('events')
-            .insert({
-                couple_id: input.couple_id,
-                creator_id: user.id,
-                title: input.title,
-                description: input.description || null,
-                starts_at: input.starts_at,
-                ends_at: input.ends_at || null,
-                all_day: input.all_day ?? true,
-                recurrence_rule: input.recurrence_rule || null
-            })
-            .select()
-            .single()
+        // Use RPC to create event securely - returns JSON with notification data
+        const { data, error } = await supabase.rpc('create_event_secure', {
+            p_couple_id: input.couple_id,
+            p_title: input.title,
+            p_description: input.description || null,
+            p_starts_at: input.starts_at,
+            p_ends_at: input.ends_at || null,
+            p_all_day: input.all_day ?? true,
+            p_recurrence_rule: input.recurrence_rule || null
+        })
 
         if (error) {
             console.error('[EventService] Error creating event:', error)
             return { success: false, error: error.message }
         }
 
+        // Parse the JSON response
+        const result = typeof data === 'string' ? JSON.parse(data) : data
+
         // Invalidate cache
         eventsCache = null
 
-        return { success: true, event: data as CoupleEvent }
+        // Send notification email to partner (non-blocking)
+        if (result.partner_email) {
+            sendEventNotification({
+                partner_email: result.partner_email,
+                partner_name: result.partner_name || 'tu pareja',
+                creator_name: result.creator_name || 'Tu pareja',
+                space_title: result.space_title || 'vuestro espacio',
+                event_title: result.event_title,
+                event_date: result.event_date,
+                event_description: result.event_description
+            })
+        }
+
+        // Return success with the event ID
+        return { 
+            success: true, 
+            event: { id: result.event_id } as CoupleEvent 
+        }
     } catch (error) {
         console.error('[EventService] Unexpected error:', error)
         return { success: false, error: 'Error inesperado' }
@@ -166,11 +205,10 @@ export async function createEvent(input: CreateEventInput): Promise<{
 }
 
 /**
- * Update an existing event
+ * Update an existing event using RPC
  */
-export async function updateEvent(eventId: string, input: UpdateEventInput): Promise<{
+export async function updateEvent(eventId: string, coupleId: string, input: UpdateEventInput): Promise<{
     success: boolean
-    event?: CoupleEvent
     error?: string
 }> {
     try {
@@ -179,20 +217,17 @@ export async function updateEvent(eventId: string, input: UpdateEventInput): Pro
             return { success: false, error: 'No autenticado' }
         }
 
-        const updateData: any = {}
-        if (input.title !== undefined) updateData.title = input.title
-        if (input.description !== undefined) updateData.description = input.description
-        if (input.starts_at !== undefined) updateData.starts_at = input.starts_at
-        if (input.ends_at !== undefined) updateData.ends_at = input.ends_at
-        if (input.all_day !== undefined) updateData.all_day = input.all_day
-        if (input.recurrence_rule !== undefined) updateData.recurrence_rule = input.recurrence_rule
-
-        const { data, error } = await supabase
-            .from('events')
-            .update(updateData)
-            .eq('id', eventId)
-            .select()
-            .single()
+        // Use RPC to update event securely
+        const { error } = await supabase.rpc('update_event_secure', {
+            p_event_id: eventId,
+            p_couple_id: coupleId,
+            p_title: input.title || null,
+            p_description: input.description || null,
+            p_starts_at: input.starts_at || null,
+            p_ends_at: input.ends_at || null,
+            p_all_day: input.all_day ?? null,
+            p_recurrence_rule: input.recurrence_rule || null
+        })
 
         if (error) {
             console.error('[EventService] Error updating event:', error)
@@ -202,7 +237,7 @@ export async function updateEvent(eventId: string, input: UpdateEventInput): Pro
         // Invalidate cache
         eventsCache = null
 
-        return { success: true, event: data as CoupleEvent }
+        return { success: true }
     } catch (error) {
         console.error('[EventService] Unexpected error:', error)
         return { success: false, error: 'Error inesperado' }
@@ -210,9 +245,9 @@ export async function updateEvent(eventId: string, input: UpdateEventInput): Pro
 }
 
 /**
- * Delete an event
+ * Delete an event using RPC
  */
-export async function deleteEvent(eventId: string): Promise<{
+export async function deleteEvent(eventId: string, coupleId: string): Promise<{
     success: boolean
     error?: string
 }> {
@@ -222,10 +257,11 @@ export async function deleteEvent(eventId: string): Promise<{
             return { success: false, error: 'No autenticado' }
         }
 
-        const { error } = await supabase
-            .from('events')
-            .delete()
-            .eq('id', eventId)
+        // Use RPC to delete event securely
+        const { error } = await supabase.rpc('delete_event_secure', {
+            p_event_id: eventId,
+            p_couple_id: coupleId
+        })
 
         if (error) {
             console.error('[EventService] Error deleting event:', error)
